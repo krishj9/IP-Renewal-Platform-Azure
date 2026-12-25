@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="..\BuildingBlocks\IpPlatform.BuildingBlocks.Domain\IpPlatform.BuildingBlocks.Domain.csproj" />
+    <ProjectReference Include="..\BuildingBlocks\IpPlatform.BuildingBlocks.Application\IpPlatform.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\BuildingBlocks\IpPlatform.BuildingBlocks.Infrastructure\IpPlatform.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Tenancy\IpPlatform.Modules.Tenancy.Application\IpPlatform.Modules.Tenancy.Application.csproj" />
+    <ProjectReference Include="..\Modules\Tenancy\IpPlatform.Modules.Tenancy.Infrastructure\IpPlatform.Modules.Tenancy.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\OpsAudit\IpPlatform.Modules.OpsAudit.Application\IpPlatform.Modules.OpsAudit.Application.csproj" />
+    <ProjectReference Include="..\Modules\OpsAudit\IpPlatform.Modules.OpsAudit.Infrastructure\IpPlatform.Modules.OpsAudit.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="MassTransit.RabbitMQ" Version="9.3.1" />
+    <PackageReference Include="MediatR" Version="15.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: ip-platform
+description: Enterprise IP & Trademark Management MVP (.NET 11 Modular Monolith + Angular 22 SPA on AKS)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

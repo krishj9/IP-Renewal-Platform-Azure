@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Pure .NET 11 BCL only: ZERO external NuGet packages -->
+</Project>

@@ -1,0 +1,251 @@
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using IpPlatform.BuildingBlocks.Application.Abstractions;
+using IpPlatform.BuildingBlocks.Application.Models;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Storage;
+
+namespace IpPlatform.BuildingBlocks.Infrastructure.Persistence;
+
+/// <summary>
+/// Captures insert-only before/after JSON snapshots for tracked entities and writes
+/// them into ops.audit_entries using the active database connection and transaction.
+/// </summary>
+public sealed class AuditSaveChangesInterceptor(
+    IRequestContext requestContext,
+    IAuditEntryWriter auditEntryWriter) : SaveChangesInterceptor
+{
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private readonly ConditionalWeakTable<DbContext, List<AuditWriteRequest>> _pending = new();
+
+    public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+        DbContextEventData eventData,
+        InterceptionResult<int> result,
+        CancellationToken cancellationToken = default)
+    {
+        if (eventData.Context is not null)
+        {
+            CapturePendingEntries(eventData.Context);
+        }
+
+        return base.SavingChangesAsync(eventData, result, cancellationToken);
+    }
+
+    public override async ValueTask<int> SavedChangesAsync(
+        SaveChangesCompletedEventData eventData,
+        int result,
+        CancellationToken cancellationToken = default)
+    {
+        if (eventData.Context is not null &&
+            _pending.TryGetValue(eventData.Context, out var entries) &&
+            entries.Count > 0)
+        {
+            _pending.Remove(eventData.Context);
+
+            var connection = eventData.Context.Database.GetDbConnection();
+            var transaction = eventData.Context.Database.CurrentTransaction?.GetDbTransaction();
+
+            await auditEntryWriter.WriteAsync(connection, transaction, entries, cancellationToken);
+        }
+
+        return await base.SavedChangesAsync(eventData, result, cancellationToken);
+    }
+
+    public override Task SaveChangesFailedAsync(
+        DbContextErrorEventData eventData,
+        CancellationToken cancellationToken = default)
+    {
+        if (eventData.Context is not null)
+        {
+            _pending.Remove(eventData.Context);
+        }
+
+        return base.SaveChangesFailedAsync(eventData, cancellationToken);
+    }
+
+    private void CapturePendingEntries(DbContext context)
+    {
+        var entries = new List<AuditWriteRequest>();
+        var nowUtc = DateTimeOffset.UtcNow;
+
+        foreach (var entry in context.ChangeTracker.Entries())
+        {
+            if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted))
+            {
+                continue;
+            }
+
+            if (entry.Entity is OutboxMessage)
+            {
+                continue;
+            }
+
+            if (entry.Metadata.IsOwned())
+            {
+                continue;
+            }
+
+            var entityTypeName = entry.Metadata.ClrType.Name;
+            if (string.Equals(entityTypeName, "AuditEntry", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var tenantId = ResolveTenantId(entry);
+            if (tenantId == Guid.Empty)
+            {
+                continue;
+            }
+
+            var entityId = ResolveEntityId(entry);
+            var (beforeJson, afterJson) = BuildSnapshots(entry);
+            var action = ResolveAction(entityTypeName, entry.State);
+
+            entries.Add(new AuditWriteRequest(
+                Id: Guid.CreateVersion7(),
+                TenantId: tenantId,
+                ActorId: string.IsNullOrWhiteSpace(requestContext.ActorId) ? "system" : requestContext.ActorId,
+                ActorRole: string.IsNullOrWhiteSpace(requestContext.Role) ? "SYSTEM" : requestContext.Role,
+                Action: action,
+                EntityType: entityTypeName,
+                EntityId: entityId,
+                BeforeJson: beforeJson,
+                AfterJson: afterJson,
+                Reason: null,
+                CorrelationId: string.IsNullOrWhiteSpace(requestContext.CorrelationId)
+                    ? Guid.CreateVersion7().ToString("N")
+                    : requestContext.CorrelationId,
+                OccurredAtUtc: nowUtc));
+        }
+
+        if (entries.Count > 0)
+        {
+            _pending.AddOrUpdate(context, entries);
+        }
+    }
+
+    private Guid ResolveTenantId(EntityEntry entry)
+    {
+        var tenantIdProp = entry.Metadata.FindProperty("TenantId");
+        if (tenantIdProp is not null && entry.Property("TenantId").CurrentValue is Guid tenantId && tenantId != Guid.Empty)
+        {
+            return tenantId;
+        }
+
+        if (string.Equals(entry.Metadata.ClrType.Name, "Tenant", StringComparison.Ordinal) &&
+            entry.Property("Id").CurrentValue is Guid selfId &&
+            selfId != Guid.Empty)
+        {
+            return selfId;
+        }
+
+        return requestContext.TenantId ?? Guid.Empty;
+    }
+
+    private static string ResolveEntityId(EntityEntry entry)
+    {
+        var idProp = entry.Metadata.FindProperty("Id");
+        if (idProp is not null && entry.Property("Id").CurrentValue is not null)
+        {
+            return entry.Property("Id").CurrentValue!.ToString() ?? string.Empty;
+        }
+
+        return string.Empty;
+    }
+
+    private static string ResolveAction(string entityType, EntityState state) =>
+        (entityType, state) switch
+        {
+            ("Tenant", EntityState.Added) => "TENANT_ONBOARDED",
+            ("Subscription", EntityState.Added) => "SUBSCRIPTION_ACTIVATED",
+            ("SoftwareInvoice", EntityState.Added) => "SOFTWARE_INVOICE_ISSUED",
+            (_, EntityState.Added) => $"{ToUpperSnake(entityType)}_CREATED",
+            (_, EntityState.Modified) => $"{ToUpperSnake(entityType)}_UPDATED",
+            (_, EntityState.Deleted) => $"{ToUpperSnake(entityType)}_DELETED",
+            _ => "ENTITY_CHANGED"
+        };
+
+    private static (string? BeforeJson, string AfterJson) BuildSnapshots(EntityEntry entry)
+    {
+        if (entry.State == EntityState.Added)
+        {
+            return (null, SerializeState(entry, useOriginal: false));
+        }
+
+        if (entry.State == EntityState.Deleted)
+        {
+            return (SerializeState(entry, useOriginal: true), JsonSerializer.Serialize(new { deleted = true }, JsonOptions));
+        }
+
+        return (
+            SerializeState(entry, useOriginal: true),
+            SerializeState(entry, useOriginal: false));
+    }
+
+    private static string SerializeState(EntityEntry entry, bool useOriginal)
+    {
+        var data = new Dictionary<string, object?>(StringComparer.Ordinal);
+
+        foreach (var prop in entry.Properties)
+        {
+            if (prop.Metadata.IsShadowProperty())
+            {
+                continue;
+            }
+
+            data[prop.Metadata.Name] = useOriginal ? prop.OriginalValue : prop.CurrentValue;
+        }
+
+        foreach (var complex in entry.ComplexProperties)
+        {
+            var complexData = new Dictionary<string, object?>(StringComparer.Ordinal);
+            foreach (var complexProp in complex.Properties)
+            {
+                if (!complexProp.Metadata.IsShadowProperty())
+                {
+                    complexData[complexProp.Metadata.Name] = useOriginal ? complexProp.OriginalValue : complexProp.CurrentValue;
+                }
+            }
+
+            data[complex.Metadata.Name] = complexData;
+        }
+
+        foreach (var reference in entry.References)
+        {
+            if (reference.TargetEntry is { } target && target.Metadata.IsOwned())
+            {
+                var ownedData = new Dictionary<string, object?>(StringComparer.Ordinal);
+                foreach (var ownedProp in target.Properties)
+                {
+                    if (!ownedProp.Metadata.IsShadowProperty())
+                    {
+                        ownedData[ownedProp.Metadata.Name] = useOriginal ? ownedProp.OriginalValue : ownedProp.CurrentValue;
+                    }
+                }
+
+                data[reference.Metadata.Name] = ownedData;
+            }
+        }
+
+        return JsonSerializer.Serialize(data, JsonOptions);
+    }
+
+    private static string ToUpperSnake(string value)
+    {
+        var chars = new List<char>(value.Length + 4);
+        for (var i = 0; i < value.Length; i++)
+        {
+            var c = value[i];
+            if (i > 0 && char.IsUpper(c) && !char.IsUpper(value[i - 1]))
+            {
+                chars.Add('_');
+            }
+
+            chars.Add(char.ToUpperInvariant(c));
+        }
+
+        return new string(chars.ToArray());
+    }
+}

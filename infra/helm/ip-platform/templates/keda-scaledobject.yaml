@@ -1,0 +1,34 @@
+{{- if .Values.keda.enabled }}
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: {{ include "ip-platform.fullname" . }}-asb-auth
+  labels:
+    {{- include "ip-platform.labels" . | nindent 4 }}
+spec:
+  podIdentity:
+    provider: azure-workload
+    identityId: {{ .Values.serviceAccount.workloadIdentityClientId | quote }}
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ include "ip-platform.fullname" . }}-api-scaler
+  labels:
+    {{- include "ip-platform.labels" . | nindent 4 }}
+spec:
+  scaleTargetRef:
+    name: {{ include "ip-platform.fullname" . }}-api
+  pollingInterval: {{ .Values.keda.pollingInterval }}
+  cooldownPeriod: {{ .Values.keda.cooldownPeriod }}
+  minReplicaCount: {{ .Values.keda.minReplicaCount }}
+  maxReplicaCount: {{ .Values.keda.maxReplicaCount }}
+  triggers:
+    - type: azure-servicebus
+      metadata:
+        namespace: {{ .Values.azure.serviceBusNamespace | quote }}
+        queueName: {{ .Values.messaging.renewalsQueueName | quote }}
+        messageCount: {{ .Values.keda.queueMessageCount | quote }}
+      authenticationRef:
+        name: {{ include "ip-platform.fullname" . }}-asb-auth
+{{- end }}

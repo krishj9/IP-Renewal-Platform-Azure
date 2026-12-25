@@ -1,0 +1,73 @@
+global:
+  environment: staging
+
+serviceAccount:
+  create: true
+  name: ip-platform-api
+  # Populated via --set from Terraform output workload_identity_client_id
+  workloadIdentityClientId: ""
+
+azure:
+  tenantId: ""
+  keyVaultName: ""
+  serviceBusNamespace: ""
+  storageAccountName: ""
+  storageContainerName: ip-documents
+
+messaging:
+  # Switched from RabbitMq (local Docker Compose) to AzureServiceBus on AKS via Helm values only
+  transport: AzureServiceBus
+  renewalsQueueName: renewals-dispatch
+
+api:
+  replicaCount: 2
+  image:
+    repository: "REPLACE_WITH_ACR/ip-platform-api"
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  service:
+    port: 8080
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+  applyMigrationsOnStartup: false
+  allowedOrigins:
+    - "https://ip-platform.example.com"
+
+web:
+  replicaCount: 2
+  image:
+    repository: "REPLACE_WITH_ACR/ip-platform-web"
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  service:
+    port: 8080
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
+keyVaultCsi:
+  enabled: true
+  secretName: ip-platform-secrets
+
+keda:
+  enabled: true
+  minReplicaCount: 2
+  maxReplicaCount: 10
+  pollingInterval: 15
+  cooldownPeriod: 120
+  queueMessageCount: "10"
+
+ingress:
+  enabled: false
+  className: nginx
+  host: ip-platform.example.com
+  tlsSecretName: ip-platform-tls

@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\IpPlatform.BuildingBlocks.Domain\IpPlatform.BuildingBlocks.Domain.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\IpPlatform.BuildingBlocks.Application\IpPlatform.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\IpPlatform.Modules.OpsAudit.Domain\IpPlatform.Modules.OpsAudit.Domain.csproj" />
+  </ItemGroup>
+</Project>

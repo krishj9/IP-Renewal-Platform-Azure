@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\IpPlatform.BuildingBlocks.Application\IpPlatform.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\IpPlatform.BuildingBlocks.Domain\IpPlatform.BuildingBlocks.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
+  </ItemGroup>
+</Project>

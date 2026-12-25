@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IP & Trademark Management MVP — Developer Onboarding & Architecture</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --surface: #111827;
+    --card: #1e293b;
+    --card-border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #818cf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    --mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    display: flex;
+    flex-direction: column;
+  }
+  .topbar {
+    height: 52px;
+    background: rgba(17, 24, 39, 0.92);
+    border-bottom: 1px solid var(--card-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    font-size: 13px;
+    z-index: 20;
+  }
+  .brand { font-weight: 700; letter-spacing: 0.3px; color: var(--accent); display: flex; align-items: center; gap: 10px; }
+  .brand span { color: var(--muted); font-weight: 400; }
+  .controls { display: flex; align-items: center; gap: 10px; }
+  .btn {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--card-border);
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .progress-wrap { height: 3px; background: #1e293b; width: 100%; }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); width: 0%; transition: width 0.25s ease; }
+
+  .deck {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+  .slide {
+    position: absolute;
+    inset: 0;
+    padding: 36px 56px 48px;
+    overflow-y: auto;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(24px);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-width: 1360px;
+    margin: 0 auto;
+  }
+  .slide.active {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(0);
+  }
+  .slide-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--accent);
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    padding: 4px 10px;
+    border-radius: 999px;
+    width: fit-content;
+  }
+  h1 { font-size: 42px; line-height: 1.15; font-weight: 800; letter-spacing: -0.5px; }
+  h2 { font-size: 28px; line-height: 1.2; font-weight: 700; letter-spacing: -0.3px; }
+  h3 { font-size: 16px; font-weight: 700; color: var(--accent); margin-bottom: 8px; }
+  p.lead { font-size: 17px; color: var(--muted); line-height: 1.6; max-width: 880px; }
+  p { font-size: 14px; color: #cbd5e1; line-height: 1.55; }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .card.highlight { border-color: var(--accent); background: linear-gradient(180deg, rgba(56,189,248,0.08), var(--card)); }
+  .card.warn { border-color: var(--amber); background: linear-gradient(180deg, rgba(251,191,36,0.07), var(--card)); }
+  .card.danger { border-color: var(--red); background: linear-gradient(180deg, rgba(248,113,113,0.07), var(--card)); }
+  .card.success { border-color: var(--green); background: linear-gradient(180deg, rgba(52,211,153,0.07), var(--card)); }
+
+  ul.clean { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  ul.clean li { font-size: 14px; color: #cbd5e1; padding-left: 16px; position: relative; line-height: 1.45; }
+  ul.clean li::before { content: "•"; color: var(--accent); font-weight: 700; position: absolute; left: 0; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--card); border-radius: 10px; overflow: hidden; border: 1px solid var(--card-border); }
+  th { text-align: left; background: #0f172a; color: var(--accent); padding: 10px 14px; font-weight: 700; border-bottom: 1px solid var(--card-border); }
+  td { padding: 9px 14px; border-bottom: 1px solid rgba(51, 65, 85, 0.55); color: #cbd5e1; vertical-align: top; line-height: 1.4; }
+  tr:last-child td { border-bottom: none; }
+
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+  .b-mvp { background: rgba(52,211,153,0.18); color: var(--green); border: 1px solid rgba(52,211,153,0.35); }
+  .b-p2 { background: rgba(148,163,184,0.15); color: var(--muted); border: 1px solid rgba(148,163,184,0.3); }
+  .b-blue { background: rgba(56,189,248,0.15); color: var(--accent); }
+  .b-amber { background: rgba(251,191,36,0.15); color: var(--amber); }
+
+  code { font-family: var(--mono); font-size: 12px; background: rgba(15,23,42,0.85); color: #7dd3fc; padding: 2px 6px; border-radius: 4px; }
+  pre {
+    background: #0f172a;
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: #e2e8f0;
+    overflow-x: auto;
+    line-height: 1.5;
+  }
+
+  .step-flow { display: flex; align-items: stretch; gap: 10px; flex-wrap: nowrap; }
+  .step-box {
+    flex: 1;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 14px;
+    position: relative;
+  }
+  .step-num {
+    width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #0b1120;
+    font-weight: 800; font-size: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 8px;
+  }
+
+  .svg-wrap {
+    background: #0f172a;
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  svg { max-width: 100%; height: auto; }
+
+  /* Drawer TOC */
+  .toc-drawer {
+    position: fixed;
+    top: 52px; right: 0; bottom: 0; width: 320px;
+    background: #0f172a;
+    border-left: 1px solid var(--card-border);
+    padding: 20px;
+    transform: translateX(100%);
+    transition: transform 0.2s ease;
+    z-index: 30;
+    overflow-y: auto;
+  }
+  .toc-drawer.open { transform: translateX(0); }
+  .toc-item {
+    display: block; width: 100%; text-align: left; background: transparent; border: none;
+    color: #cbd5e1; padding: 9px 10px; border-radius: 6px; cursor: pointer; font-size: 13px;
+  }
+  .toc-item:hover, .toc-item.current { background: var(--card); color: var(--accent); font-weight: 600; }
+
+  .hero-center { justify-content: center; align-items: flex-start; gap: 22px; }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+  .pill { background: var(--card); border: 1px solid var(--card-border); padding: 6px 12px; border-radius: 8px; font-size: 13px; color: #e2e8f0; }
+
+  @media (max-width: 960px) {
+    .slide { padding: 20px; }
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .step-flow { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">IP PLATFORM MVP <span>| Business & Architecture Onboarding</span></div>
+  <div class="controls">
+    <span id="counter" style="color:var(--muted); font-weight:600; margin-right:6px;">1 / 14</span>
+    <button class="btn" onclick="prevSlide()">← Prev</button>
+    <button class="btn" onclick="nextSlide()">Next →</button>
+    <button class="btn" onclick="toggleToc()">Slides ☰</button>
+  </div>
+</div>
+<div class="progress-wrap"><div class="progress-bar" id="progress"></div></div>
+
+<div class="toc-drawer" id="toc">
+  <h3 style="margin-bottom:12px;">Slide Index</h3>
+  <div id="toc-list"></div>
+</div>
+
+<div class="deck" id="deck">
+
+  <!-- SLIDE 1: TITLE -->
+  <section class="slide hero-center active" data-title="1. Welcome & Overview">
+    <span class="slide-tag">Developer Onboarding & Architecture Blueprint</span>
+    <h1>IP & Trademark Management<br><span style="color:var(--accent)">MVP Platform</span></h1>
+    <p class="lead">Everything a new engineer needs to understand the Intellectual Property business domain, the MVP product scope (<code>BR-01</code>–<code>BR-09</code>), our .NET 11 Clean Architecture on Azure/AKS, and how we ship using Google Antigravity.</p>
+    <div class="pill-row">
+      <div class="pill">Frontend: <strong>Angular 22</strong></div>
+      <div class="pill">Backend: <strong>.NET 11 (Clean Arch + DDD)</strong></div>
+      <div class="pill">Data: <strong>PostgreSQL 16 + Azure Blob</strong></div>
+      <div class="pill">Messaging: <strong>Azure Service Bus / RabbitMQ</strong></div>
+      <div class="pill">Cloud: <strong>Azure / AKS</strong></div>
+    </div>
+    <p style="margin-top:16px; color:var(--muted); font-size:13px;">Use <code>←</code> / <code>→</code> arrow keys or the top bar to navigate.</p>
+  </section>
+
+  <!-- SLIDE 2: BUSINESS PROBLEM & REVENUE -->
+  <section class="slide" data-title="2. Business Problem & Revenue">
+    <span class="slide-tag">Part 1 · Business Objectives</span>
+    <h2>What Problem We Solve & How We Make Money</h2>
+    <p class="lead">When companies own patents and trademarks, governments require recurring renewal fees to keep them alive. Missing a deadline can permanently destroy IP worth millions.</p>
+    <div class="grid-2">
+      <div class="card highlight">
+        <h3>1. Software Subscription (Standard Plan)</h3>
+        <ul class="clean">
+          <li><strong>Flat $500/month</strong> per legal entity (corporation or law firm).</li>
+          <li>One central system to track patents, trademarks, grant PDFs, and legal deadlines.</li>
+          <li>Strict multi-tenant isolation: every company sees only its own portfolio and invoices.</li>
+        </ul>
+      </div>
+      <div class="card success">
+        <h3>2. Renewal Payment Service Fees</h3>
+        <ul class="clean">
+          <li>Customers click <strong>"Pay"</strong> instead of dealing with 50+ global patent offices.</li>
+          <li>We pay the government PTO or local agent, verify the receipt, and charge a <strong>Platform Service Fee</strong>.</li>
+          <li><strong>Pass-Through Accounting:</strong> Government & agent fees are never mixed with our platform revenue.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Why Software + Payments Belong Together</h3>
+      <p>An uploaded <strong>Patent Grant PDF</strong> establishes the grant date → which calculates renewal <strong>deadlines</strong> → which triggers an approved <strong>payment</strong> → which produces an official <strong>Receipt PDF</strong> stored back on the patent record.</p>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: DOMAIN GLOSSARY -->
+  <section class="slide" data-title="3. Plain-English IP Glossary">
+    <span class="slide-tag">Part 1 · Domain Primer</span>
+    <h2>Plain-English IP Glossary for Engineers</h2>
+    <table>
+      <thead>
+        <tr><th style="width:20%">Term</th><th style="width:45%">What It Means</th><th style="width:35%">Everyday Analogy</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>PTO</strong></td><td>Patent & Trademark Office — government agency that grants and renews IP (e.g., USPTO, EPO).</td><td>The DMV for inventions and brand names.</td></tr>
+        <tr><td><strong>Docketing</strong></td><td>Tracking legal deadlines and what action is due by when.</td><td>A high-stakes calendar where missing a date kills your legal rights.</td></tr>
+        <tr><td><strong>Annuity / Maintenance</strong></td><td>Recurring government fee to keep a patent alive (U.S. patents: 3.5, 7.5, 11.5 yrs).</td><td>Renewing your car registration so it stays legal.</td></tr>
+        <tr><td><strong>Grace Period</strong></td><td>Extra window after a missed deadline where you can pay with a late surcharge.</td><td>A 30-day late-fee window before service is permanently cut off.</td></tr>
+        <tr><td><strong>Local Agent</strong></td><td>Licensed foreign law firm required by some countries to submit PTO payments.</td><td>A local broker handling paperwork at a foreign government office.</td></tr>
+        <tr><td><strong>Reconciliation</strong></td><td>3-way match: Customer Instruction ↔ Bank/Gateway Debit ↔ Official PTO Receipt.</td><td>Balancing your checkbook against bank statements and receipts.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- SLIDE 4: DAY IN THE LIFE -->
+  <section class="slide" data-title="4. Day-in-the-Life Flow">
+    <span class="slide-tag">Part 1 · End-to-End Walkthrough</span>
+    <h2>Day-in-the-Life: Acme Robotics Inc.</h2>
+    <p>Follow one customer from onboarding to a verified PTO receipt and itemized invoice:</p>
+    <div class="step-flow">
+      <div class="step-box">
+        <div class="step-num">1</div>
+        <h3>Onboard</h3>
+        <p>Admin signs up, activates <strong>$500/mo Standard Plan</strong>, receives first Software Invoice.</p>
+      </div>
+      <div class="step-box">
+        <div class="step-num">2</div>
+        <h3>Docket + PDF</h3>
+        <p>IP Manager adds Patent + uploads <strong>Grant PDF</strong>. System calculates deadlines; human clicks <strong>Verify</strong>.</p>
+      </div>
+      <div class="step-box">
+        <div class="step-num">3</div>
+        <h3>Instruct & Approve</h3>
+        <p>IP Manager clicks <strong>Pay</strong> on itemized quote. <strong>Finance Approver</strong> signs off before funds move.</p>
+      </div>
+      <div class="step-box">
+        <div class="step-num">4</div>
+        <h3>Pay Mock PTO</h3>
+        <p>System routes to the right PTO channel (API, Bulk CSV/SFTP, or Local Agent).</p>
+      </div>
+      <div class="step-box">
+        <div class="step-num">5</div>
+        <h3>Reconcile & Bill</h3>
+        <p>Receipt PDF stored on asset, next deadline rolls over, itemized <strong>Renewal Invoice</strong> sent.</p>
+      </div>
+    </div>
+    <div class="grid-4" style="margin-top:4px;">
+      <div class="card"><h3>Company Admin</h3><p>Manages subscription, users, and roles.</p></div>
+      <div class="card"><h3>IP Manager</h3><p>Adds assets, verifies deadlines, clicks Pay/Lapse.</p></div>
+      <div class="card"><h3>Finance Approver</h3><p>Approves payment spend and downloads invoices.</p></div>
+      <div class="card"><h3>Platform Ops</h3><p>Resolves PTO timeouts, batch failures, and fee variances.</p></div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: MVP SCOPE -->
+  <section class="slide" data-title="5. MVP Scope vs Phase 2">
+    <span class="slide-tag">Part 1 · Product Scope</span>
+    <h2>MVP Scope (<code>BR-01</code> to <code>BR-09</code>) vs. Phase 2</h2>
+    <p>Build only the green MVP items first. Do not gold-plate with Phase 2 enterprise features.</p>
+    <table>
+      <thead><tr><th>ID</th><th>Capability</th><th>Priority</th><th>What We Build</th></tr></thead>
+      <tbody>
+        <tr><td><code>BR-01</code></td><td>Software Subscription</td><td><span class="badge b-mvp">MVP</span></td><td>Tenant onboarding, single $500/mo Standard Plan, monthly Software Invoice.</td></tr>
+        <tr><td><code>BR-02</code></td><td>Asset & Docketing</td><td><span class="badge b-mvp">MVP</span></td><td>Patents & trademarks, deterministic deadline calculation, human verification gate.</td></tr>
+        <tr><td><code>BR-03/04</code></td><td>Quotes & Finance Gate</td><td><span class="badge b-mvp">MVP</span></td><td>Itemized quote (PTO + Agent + Service fee), Pay/Lapse instruction, Finance sign-off.</td></tr>
+        <tr><td><code>BR-05/06</code></td><td>3 Mock PTOs & Receipts</td><td><span class="badge b-mvp">MVP</span></td><td>API, Bulk CSV/SFTP, and Local Agent mocks; receipt matching + deadline rollover.</td></tr>
+        <tr><td><code>BR-07/08</code></td><td>Ops Queue & Invoicing</td><td><span class="badge b-mvp">MVP</span></td><td>Exception queue for timeouts/failures; separated Software vs. Renewal invoices.</td></tr>
+        <tr><td><code>BR-09</code></td><td>Document Attachments</td><td><span class="badge b-mvp">MVP</span></td><td>Upload Grant PDFs and download stored PTO Receipt PDFs (Azure Blob / Azurite).</td></tr>
+        <tr><td><code>BR-10–12</code></td><td>Ideation, LEDES, ML</td><td><span class="badge b-p2">Phase 2</span></td><td>Invention committees, OCR/full DMS, outside counsel LEDES billing, patent valuation.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- SLIDE 6: GOLDEN RULES -->
+  <section class="slide" data-title="6. The 5 Golden Business Rules">
+    <span class="slide-tag">Part 1 · Non-Negotiable Invariants</span>
+    <h2>The 5 Golden Business Rules (Never Break These)</h2>
+    <div class="grid-3">
+      <div class="card danger">
+        <h3>1. No Silent Payments</h3>
+        <p>Never dispatch money to a PTO without <strong>both</strong> an IP Manager's <code>PAY</code> instruction and Finance Approver sign-off.</p>
+      </div>
+      <div class="card warn">
+        <h3>2. "Sent" Is Not "Paid"</h3>
+        <p>Never mark a renewal <code>CONFIRMED_PAID</code> on submission. Wait for a reconciled PTO or agent receipt.</p>
+      </div>
+      <div class="card danger">
+        <h3>3. Never Auto-Retry Timeouts</h3>
+        <p>If an API PTO times out, hold in <code>AWAITING_CONFIRMATION</code> and check status first. Blind retries cause double payments.</p>
+      </div>
+      <div class="card highlight">
+        <h3>4. Immutable Audit History</h3>
+        <p>Every deadline edit, approval, and payment transition writes an insert-only audit log with actor, timestamp, and before/after JSON.</p>
+      </div>
+      <div class="card success">
+        <h3>5. Honest Accounting</h3>
+        <p>Always store money as integer <strong>minor units</strong> (cents) and separate platform revenue from pass-through PTO/agent fees.</p>
+      </div>
+      <div class="card">
+        <h3>+ Strict Tenant Isolation</h3>
+        <p>Every database query and Blob Storage download must enforce <code>tenant_id</code>. Cross-tenant access is a Critical defect.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: HIGH-LEVEL AZURE / AKS ARCHITECTURE -->
+  <section class="slide" data-title="7. Azure / AKS Architecture">
+    <span class="slide-tag">Part 2 · System Architecture</span>
+    <h2>High-Level MVP Architecture on Azure / AKS</h2>
+    <div class="svg-wrap">
+      <svg viewBox="0 0 960 390" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Segoe UI, sans-serif">
+        <!-- Client -->
+        <rect x="20" y="135" width="160" height="100" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+        <text x="100" y="170" fill="#38bdf8" font-size="13" font-weight="700" text-anchor="middle">Angular 22 SPA</text>
+        <text x="100" y="192" fill="#cbd5e1" font-size="11" text-anchor="middle">Azure Static Web Apps</text>
+        <text x="100" y="212" fill="#94a3b8" font-size="10" text-anchor="middle">Standalone + Signal Forms</text>
+
+        <!-- AKS Container -->
+        <rect x="225" y="18" width="445" height="354" rx="14" fill="#111827" stroke="#475569" stroke-width="1.5" stroke-dasharray="6 4"/>
+        <text x="242" y="42" fill="#94a3b8" font-size="12" font-weight="700">AZURE KUBERNETES SERVICE (AKS — Multi-AZ)</text>
+
+        <!-- Modular Monolith -->
+        <rect x="245" y="58" width="405" height="190" rx="10" fill="#1e293b" stroke="#818cf8" stroke-width="2"/>
+        <text x="447" y="82" fill="#a5b4fc" font-size="13" font-weight="700" text-anchor="middle">.NET 11 Modular Monolith (Clean Architecture)</text>
+        <rect x="262" y="96" width="175" height="44" rx="6" fill="#0f172a" stroke="#334155"/>
+        <text x="349" y="122" fill="#e2e8f0" font-size="11" font-weight="600" text-anchor="middle">BC1: Tenancy &amp; Billing</text>
+        <rect x="458" y="96" width="175" height="44" rx="6" fill="#0f172a" stroke="#334155"/>
+        <text x="545" y="122" fill="#e2e8f0" font-size="11" font-weight="600" text-anchor="middle">BC2: Portfolio &amp; Docketing</text>
+        <rect x="262" y="150" width="175" height="44" rx="6" fill="#0f172a" stroke="#38bdf8"/>
+        <text x="349" y="176" fill="#38bdf8" font-size="11" font-weight="600" text-anchor="middle">BC3: Renewals &amp; Payments</text>
+        <rect x="458" y="150" width="175" height="44" rx="6" fill="#0f172a" stroke="#334155"/>
+        <text x="545" y="176" fill="#e2e8f0" font-size="11" font-weight="600" text-anchor="middle">BC4: Audit &amp; Ops</text>
+        <text x="447" y="228" fill="#94a3b8" font-size="10.5" text-anchor="middle">ASP.NET Core 11 API · MediatR · Transactional Outbox · MassTransit</text>
+
+        <!-- Mock PTOs -->
+        <rect x="245" y="272" width="125" height="78" rx="8" fill="#0f172a" stroke="#34d399" stroke-width="1.5"/>
+        <text x="307" y="302" fill="#34d399" font-size="11" font-weight="700" text-anchor="middle">Mock-API-PTO</text>
+        <text x="307" y="322" fill="#94a3b8" font-size="10" text-anchor="middle">Sync REST + Timeout</text>
+
+        <rect x="385" y="272" width="125" height="78" rx="8" fill="#0f172a" stroke="#fbbf24" stroke-width="1.5"/>
+        <text x="447" y="302" fill="#fbbf24" font-size="11" font-weight="700" text-anchor="middle">Mock-Bulk-PTO</text>
+        <text x="447" y="322" fill="#94a3b8" font-size="10" text-anchor="middle">CSV Batch / SFTP</text>
+
+        <rect x="525" y="272" width="125" height="78" rx="8" fill="#0f172a" stroke="#f472b6" stroke-width="1.5"/>
+        <text x="587" y="302" fill="#f472b6" font-size="11" font-weight="700" text-anchor="middle">Mock-Agent-PTO</text>
+        <text x="587" y="322" fill="#94a3b8" font-size="10" text-anchor="middle">Webhook / Manual</text>
+
+        <!-- Azure PaaS -->
+        <rect x="715" y="40" width="225" height="68" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+        <text x="827" y="70" fill="#e2e8f0" font-size="12" font-weight="700" text-anchor="middle">PostgreSQL 16 (Flexible)</text>
+        <text x="827" y="90" fill="#94a3b8" font-size="10" text-anchor="middle">4 Schemas · ACID · tenant_id</text>
+
+        <rect x="715" y="128" width="225" height="68" rx="10" fill="#1e293b" stroke="#818cf8" stroke-width="1.5"/>
+        <text x="827" y="158" fill="#e2e8f0" font-size="12" font-weight="700" text-anchor="middle">Azure Service Bus (Premium)</text>
+        <text x="827" y="178" fill="#94a3b8" font-size="10" text-anchor="middle">DLQ · Sessions · Local: RabbitMQ</text>
+
+        <rect x="715" y="216" width="225" height="68" rx="10" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+        <text x="827" y="246" fill="#e2e8f0" font-size="12" font-weight="700" text-anchor="middle">Azure Blob Storage</text>
+        <text x="827" y="266" fill="#94a3b8" font-size="10" text-anchor="middle">Grant &amp; Receipt PDFs · Local: Azurite</text>
+
+        <rect x="715" y="304" width="225" height="58" rx="10" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5"/>
+        <text x="827" y="330" fill="#e2e8f0" font-size="12" font-weight="700" text-anchor="middle">Azure Key Vault</text>
+        <text x="827" y="348" fill="#94a3b8" font-size="10" text-anchor="middle">Workload Identity · Zero Static Keys</text>
+
+        <!-- Arrows -->
+        <line x1="180" y1="185" x2="245" y2="185" stroke="#38bdf8" stroke-width="2"/>
+        <line x1="650" y1="90" x2="715" y2="74" stroke="#38bdf8" stroke-width="1.5"/>
+        <line x1="650" y1="150" x2="715" y2="162" stroke="#818cf8" stroke-width="1.5"/>
+        <line x1="650" y1="210" x2="715" y2="250" stroke="#34d399" stroke-width="1.5"/>
+        <line x1="349" y1="248" x2="307" y2="272" stroke="#34d399" stroke-width="1.5"/>
+        <line x1="447" y1="248" x2="447" y2="272" stroke="#fbbf24" stroke-width="1.5"/>
+        <line x1="545" y1="248" x2="587" y2="272" stroke="#f472b6" stroke-width="1.5"/>
+      </svg>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: MODULAR MONOLITH & DDD -->
+  <section class="slide" data-title="8. Modular Monolith & DDD">
+    <span class="slide-tag">Part 2 · Domain-Driven Design</span>
+    <h2>Why a Modular Monolith + 4 DDD Bounded Contexts?</h2>
+    <p>Start with one deployable container on AKS so debugging, transactions, and onboarding are fast—while enforcing strict module boundaries so any context can be extracted into a microservice later.</p>
+    <table>
+      <thead><tr><th>Bounded Context</th><th>PG Schema</th><th>Aggregate Roots</th><th>Value Objects</th><th>BRD Scope</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Tenancy & Billing</strong></td><td><code>tenancy</code></td><td><code>Tenant</code>, <code>Subscription</code>, <code>SoftwareInvoice</code></td><td><code>Money</code>, <code>BillingCycle</code></td><td><code>BR-01</code>, <code>BR-08</code></td></tr>
+        <tr><td><strong>Portfolio & Docketing</strong></td><td><code>docketing</code></td><td><code>IpAsset</code>, <code>DocketEvent</code>, <code>DocumentAttachment</code></td><td><code>JurisdictionCode</code>, <code>DeadlineWindow</code></td><td><code>BR-02</code>, <code>BR-09</code></td></tr>
+        <tr><td><strong>Renewals & Payments</strong></td><td><code>payments</code></td><td><code>RenewalOrder</code>, <code>PtoTransaction</code>, <code>RenewalInvoice</code></td><td><code>Money</code>, <code>FeeBreakdown</code>, <code>IdempotencyKey</code></td><td><code>BR-03</code>–<code>BR-08</code></td></tr>
+        <tr><td><strong>Audit & Operations</strong></td><td><code>ops</code></td><td><code>AuditEntry</code>, <code>ExceptionTicket</code></td><td><code>ActorContext</code>, <code>SlaPriority</code></td><td><code>BR-07</code>, Audit</td></tr>
+      </tbody>
+    </table>
+    <div class="card warn">
+      <h3>Module Isolation Rule</h3>
+      <p>Modules <strong>never</strong> join SQL tables across schemas or reference another module's <code>Infrastructure</code> project. Cross-module communication happens only via integration events (MassTransit) or explicit Application contracts.</p>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: CLEAN ARCHITECTURE -->
+  <section class="slide" data-title="9. .NET 11 Clean Architecture">
+    <span class="slide-tag">Part 2 · Software Design</span>
+    <h2>.NET 11 Clean Architecture & The Dependency Rule</h2>
+    <p>Dependencies point strictly <strong>inward</strong>. Inner circles know nothing about EF Core, ASP.NET, or Azure.</p>
+    <div class="grid-2">
+      <div class="svg-wrap">
+        <svg viewBox="0 0 420 280" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+          <rect x="10" y="10" width="400" height="260" rx="14" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+          <text x="210" y="34" fill="#94a3b8" font-size="12" font-weight="700" text-anchor="middle">4. Presentation (Host.Api — Minimal APIs, Middleware)</text>
+
+          <rect x="36" y="48" width="348" height="206" rx="12" fill="#0f172a" stroke="#fbbf24" stroke-width="1.5"/>
+          <text x="210" y="72" fill="#fbbf24" font-size="12" font-weight="700" text-anchor="middle">3. Infrastructure (EF Core 11, MassTransit, Blob, Mock PTOs)</text>
+
+          <rect x="64" y="88" width="292" height="148" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+          <text x="210" y="114" fill="#38bdf8" font-size="12" font-weight="700" text-anchor="middle">2. Application (MediatR Use Cases, Ports)</text>
+
+          <rect x="98" y="132" width="224" height="86" rx="8" fill="#064e3b" stroke="#34d399" stroke-width="2"/>
+          <text x="210" y="168" fill="#34d399" font-size="13" font-weight="800" text-anchor="middle">1. Domain (Pure .NET 11)</text>
+          <text x="210" y="190" fill="#d1fae5" font-size="10.5" text-anchor="middle">Aggregates · Money · Domain Events</text>
+        </svg>
+      </div>
+      <div class="card">
+        <h3>Key Patterns & Enforcement</h3>
+        <ul class="clean">
+          <li><strong>Repository + Unit of Work:</strong> <code>IRepository&lt;T&gt;</code> &amp; <code>IUnitOfWork</code> keep EF Core 11 out of business logic and commit Aggregate + Outbox + Audit atomically.</li>
+          <li><strong>Ports & Adapters:</strong> <code>Application</code> defines <code>IPtoPaymentGateway</code> and <code>IFileStorageService</code>; <code>Infrastructure</code> implements them.</li>
+          <li><strong>CQRS-lite (MediatR):</strong> Commands mutate state; Queries return lightweight DTOs.</li>
+          <li><strong>Automated Fitness Tests:</strong> <code>NetArchTest</code> fails CI immediately if <code>Domain</code> references EF Core or Azure SDKs.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: PAYMENT STATE MACHINE & MOCK PTOS -->
+  <section class="slide" data-title="10. Payment State Machine & Mock PTOs">
+    <span class="slide-tag">Part 2 · Financial Orchestration</span>
+    <h2>Payment State Machine & 3 Mock PTO Adapters</h2>
+    <div class="svg-wrap">
+      <svg viewBox="0 0 920 155" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+          </marker>
+        </defs>
+        <rect x="10" y="30" width="110" height="40" rx="8" fill="#1e293b" stroke="#64748b"/><text x="65" y="54" fill="#e2e8f0" font-size="11" font-weight="700" text-anchor="middle">ESTIMATED</text>
+        <rect x="148" y="30" width="130" height="40" rx="8" fill="#1e293b" stroke="#38bdf8"/><text x="213" y="54" fill="#38bdf8" font-size="11" font-weight="700" text-anchor="middle">INSTRUCTED_PAY</text>
+        <rect x="306" y="30" width="110" height="40" rx="8" fill="#1e293b" stroke="#818cf8"/><text x="361" y="54" fill="#a5b4fc" font-size="11" font-weight="700" text-anchor="middle">APPROVED</text>
+        <rect x="444" y="30" width="115" height="40" rx="8" fill="#1e293b" stroke="#fbbf24"/><text x="501" y="54" fill="#fbbf24" font-size="11" font-weight="700" text-anchor="middle">DISPATCHED</text>
+        <rect x="588" y="30" width="160" height="40" rx="8" fill="#1e293b" stroke="#fbbf24"/><text x="668" y="54" fill="#fde68a" font-size="10.5" font-weight="700" text-anchor="middle">AWAITING_CONFIRM</text>
+        <rect x="776" y="30" width="132" height="40" rx="8" fill="#064e3b" stroke="#34d399" stroke-width="2"/><text x="842" y="54" fill="#34d399" font-size="11" font-weight="800" text-anchor="middle">CONFIRMED_PAID</text>
+        <rect x="588" y="102" width="160" height="40" rx="8" fill="#450a0a" stroke="#f87171" stroke-width="1.5"/><text x="668" y="126" fill="#fca5a5" font-size="11" font-weight="700" text-anchor="middle">EXCEPTION (Ops)</text>
+
+        <line x1="120" y1="50" x2="148" y2="50" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+        <line x1="278" y1="50" x2="306" y2="50" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+        <line x1="416" y1="50" x2="444" y2="50" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+        <line x1="559" y1="50" x2="588" y2="50" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+        <line x1="748" y1="50" x2="776" y2="50" stroke="#34d399" stroke-width="1.5" marker-end="url(#arr)"/>
+        <line x1="668" y1="70" x2="668" y2="102" stroke="#f87171" stroke-width="1.5" marker-end="url(#arr)"/>
+        <line x1="748" y1="122" x2="842" y2="70" stroke="#34d399" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+      </svg>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <h3>1. MockApiPtoAdapter</h3>
+        <p>Synchronous REST API. Returns instant receipt ID. Simulates <code>TIMEOUT</code> &amp; <code>HTTP_500</code> to test idempotency.</p>
+      </div>
+      <div class="card">
+        <h3>2. MockBulkPtoAdapter</h3>
+        <p>USPTO-style CSV batch upload to SFTP against deposit account. Simulates <code>INSUFFICIENT_FUNDS</code> &amp; <code>PARTIAL_FAIL</code>.</p>
+      </div>
+      <div class="card">
+        <h3>3. MockAgentPtoAdapter</h3>
+        <p>Foreign local-agent ticket + manual Receipt PDF upload. Simulates <code>FEE_VARIANCE</code> &amp; delayed confirmation.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 11: DATA SAFETY & OUTBOX -->
+  <section class="slide" data-title="11. Money Safety & Outbox Pattern">
+    <span class="slide-tag">Part 2 · Reliability Engineering</span>
+    <h2>Money Safety, Idempotency & Transactional Outbox</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Why Integer Minor Units (<code>Money</code>)?</h3>
+        <p style="margin-bottom:10px;">Binary floats fail financial math (<code>0.1 + 0.2 = 0.30000000000000004</code>). Every monetary column uses <code>BIGINT</code> minor units + currency code.</p>
+        <pre>public sealed record Money(
+  long AmountMinorUnits,
+  string Currency
+);
+// $2,000.00 USD -> Money(200000, "USD")</pre>
+      </div>
+      <div class="card">
+        <h3>Transactional Outbox + MassTransit</h3>
+        <ul class="clean">
+          <li><strong>Problem:</strong> Saving to PostgreSQL and publishing to Azure Service Bus are two separate systems—one can fail mid-flight.</li>
+          <li><strong>Solution:</strong> Write the <code>OutboxMessage</code> in the <em>same</em> PostgreSQL transaction as the Aggregate update.</li>
+          <li><strong>Relay:</strong> A background worker publishes outbox rows to MassTransit (RabbitMQ locally / ASB on AKS) with at-least-once delivery.</li>
+          <li><strong>Idempotency:</strong> Every outbound PTO attempt carries a unique <code>IdempotencyKey</code> (<code>{orderId}:{attempt}</code>).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 12: ANGULAR 22 & API CONTRACT -->
+  <section class="slide" data-title="12. Angular 22 & REST APIs">
+    <span class="slide-tag">Part 2 · Frontend & APIs</span>
+    <h2>Angular 22 Frontend & Core REST Endpoints</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Angular 22 Standards</h3>
+        <ul class="clean">
+          <li><strong>Standalone Components</strong> &amp; Signals (no legacy <code>NgModules</code>).</li>
+          <li><strong>Signal Forms</strong> for strict, type-safe asset, approval, and ops workflows.</li>
+          <li><strong>Role Switcher (Dev Mode):</strong> Injects <code>X-Tenant-Id</code>, <code>X-Actor-Id</code>, and <code>X-Role</code> headers via HTTP interceptor so devs can test all 4 personas in seconds.</li>
+          <li><strong>MoneyPipe:</strong> Formats backend <code>amount_minor_units</code> cleanly with <code>Intl.NumberFormat</code>.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Key MVP API Endpoints</h3>
+        <pre>POST /api/v1/tenants                  # BR-01 Onboard + $500 Invoice
+POST /api/v1/assets                   # BR-02 Add Asset + Draft Docket
+POST /api/v1/documents                # BR-09 Upload Grant/Receipt PDF
+GET  /api/v1/documents/{id}/download  # BR-09 Tenant-Scoped PDF Download
+POST /api/v1/docket-events/{id}/verify# BR-02 Human Verification
+POST /api/v1/renewals/{id}/instruct   # BR-03 PAY or LAPSE
+POST /api/v1/renewals/{id}/approve    # BR-04 Finance Sign-Off
+POST /api/v1/ops/exceptions/{id}/resolve # BR-07 Ops Resolution
+GET  /api/v1/invoices                 # BR-08 Software + Renewal Bills</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 13: LOCAL VS AZURE PARITY -->
+  <section class="slide" data-title="13. Local Dev vs Azure/AKS Parity">
+    <span class="slide-tag">Part 3 · Infrastructure & DevOps</span>
+    <h2>Local Docker Compose vs. Azure / AKS Parity</h2>
+    <p>Developers run the entire stack locally with zero Azure account required, then deploy to AKS with configuration swaps only.</p>
+    <table>
+      <thead><tr><th>Concern</th><th>Local Dev (Docker Compose)</th><th>Azure / AKS (Staging &amp; Prod)</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Database</strong></td><td><code>postgres:16</code> container</td><td>Azure Database for PostgreSQL Flexible Server</td></tr>
+        <tr><td><strong>Messaging</strong></td><td><code>rabbitmq:3-management</code> (via MassTransit)</td><td>Azure Service Bus Premium (via MassTransit — config swap)</td></tr>
+        <tr><td><strong>File Storage</strong></td><td><code>azurite</code> Blob emulator</td><td>Azure Blob Storage (Private Container + SAS URLs)</td></tr>
+        <tr><td><strong>Bulk SFTP Mock</strong></td><td><code>atmoz/sftp</code> container</td><td>Azure Blob Storage SFTP (or AKS <code>sandbox</code> namespace)</td></tr>
+        <tr><td><strong>Secrets</strong></td><td><code>.NET User Secrets</code> / <code>.env</code></td><td>Azure Key Vault + AKS Workload Identity (zero static keys)</td></tr>
+        <tr><td><strong>Autoscaling</strong></td><td>Single container</td><td>AKS HPA + KEDA scaled on Azure Service Bus queue depth</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- SLIDE 14: ANTIGRAVITY 5-STAGE LOOP -->
+  <section class="slide" data-title="14. Day-1 Workflow (Antigravity Loop)">
+    <span class="slide-tag">Part 3 · How We Build</span>
+    <h2>Day-1 Developer Workflow: Google Antigravity Loop</h2>
+    <p>Every vertical slice (<code>BR-01</code> through <code>BR-09</code>) runs through our 5 packaged Antigravity skills in <code>.agents/skills/</code>:</p>
+    <div class="step-flow">
+      <div class="step-box">
+        <div class="step-num">1</div>
+        <h3>01-planner</h3>
+        <p>Reads BRD &amp; SAD. Outputs a small vertical-slice task spec &amp; acceptance gates.</p>
+      </div>
+      <div class="step-box">
+        <div class="step-num">2</div>
+        <h3>02-builder</h3>
+        <p>Builds inside-out: Domain → Application → Infrastructure → API → Angular 22.</p>
+      </div>
+      <div class="step-box">
+        <div class="step-num">3</div>
+        <h3>03-reviewer</h3>
+        <p>Audits Clean Arch boundaries, <code>tenant_id</code> filters, and the 5 Golden Rules.</p>
+      </div>
+      <div class="step-box">
+        <div class="step-num">4</div>
+        <h3>04-qa</h3>
+        <p>Runs unit tests, <code>NetArchTest</code>, Testcontainers, and Mock PTO failure modes.</p>
+      </div>
+      <div class="step-box">
+        <div class="step-num">5</div>
+        <h3>05-deployer</h3>
+        <p>Verifies Docker Compose health and Terraform/Helm manifests for AKS.</p>
+      </div>
+    </div>
+    <div class="card highlight" style="margin-top:8px;">
+      <h3>Your First Command on Day 1</h3>
+      <p>Unzip the Antigravity Kit into your repo root, open it in Google Antigravity, and run: <code>Run 01-planner for BR-01 (Tenant Onboarding &amp; Standard Plan Subscription)</code>.</p>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const counter = document.getElementById('counter');
+  const progress = document.getElementById('progress');
+  const toc = document.getElementById('toc');
+  const tocList = document.getElementById('toc-list');
+  let idx = 0;
+
+  slides.forEach((s, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'toc-item';
+    btn.textContent = s.dataset.title || `Slide ${i + 1}`;
+    btn.onclick = () => { goTo(i); toggleToc(); };
+    tocList.appendChild(btn);
+  });
+
+  function render() {
+    slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+    counter.textContent = `${idx + 1} / ${slides.length}`;
+    progress.style.width = `${((idx + 1) / slides.length) * 100}%`;
+    Array.from(tocList.children).forEach((b, i) => b.classList.toggle('current', i === idx));
+  }
+  function nextSlide() { if (idx < slides.length - 1) { idx++; render(); } }
+  function prevSlide() { if (idx > 0) { idx--; render(); } }
+  function goTo(i) { idx = Math.max(0, Math.min(slides.length - 1, i)); render(); }
+  function toggleToc() { toc.classList.toggle('open'); }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+    if (e.key === 'Home') goTo(0);
+    if (e.key === 'End') goTo(slides.length - 1);
+    if (e.key === 'Escape') toc.classList.remove('open');
+  });
+
+  render();
+</script>
+</body>
+</html>
