@@ -1,4 +1,4 @@
-**IP Renewal Platform** is a cloud-native, multi-tenant Intellectual Property (IP) and Trademark Management MVP modeled after enterprise LegalTech platforms such as Anaqua’s AQX. It unifies patent and trademark deadline tracking (docketing), lightweight document management, and automated global annuity/renewal payment execution into a single auditable system.
+**IP Renewal Platform** is a cloud-native, multi-tenant Intellectual Property (IP) and Trademark Management MVP modeled after enterprise LegalTech platforms. It unifies patent and trademark deadline tracking (docketing), lightweight document management, and automated global annuity/renewal payment execution into a single auditable system.
 
 ### Business Model & Core Capabilities
 Companies risk permanently losing valuable patents and trademarks if government renewal deadlines are missed. This platform solves that end-to-end across two clear revenue streams: a flat **$500/month Standard Software Subscription** and transactional **Renewal Service Fees**, while strictly separating platform revenue from pass-through government Patent & Trademark Office (PTO) and local-agent fees.
