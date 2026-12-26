@@ -180,6 +180,7 @@ Four strictly isolated Bounded Contexts share zero cross-module code references 
 │   ├── helm/ip-platform/               # Non-root pods, Key Vault CSI, Workload Identity, KEDA
 │   └── scripts/deploy-azure.sh         # One-command Terraform + ACR buildx + Helm rollout
 ├── docs/
+│   ├── architecture/                   # Low-Level Design (Core System, Payment Rails & BAI2)
 │   ├── interactive/index.html          # Offline Interactive Architecture & State Machine Portal
 │   ├── guides/                         # Quickstart, curl Cookbook, and Azure/AKS Runbook
 │   └── plans/                          # Vertical-slice engineering plans (Slices 0–4)
@@ -204,7 +205,7 @@ GitHub's code viewer displays raw HTML source for `.html` files in a repo, so vi
   3. **[03 — Azure / AKS Deployment Runbook](docs/guides/03-azure-aks-deployment-runbook.md)** — Private Link VNet topology, Terraform, Helm, Workload Identity, Key Vault CSI, KEDA scaling, and GitHub Actions OIDC ([`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml)).
   4. **[04 — Local Kubernetes (Minikube) Guide](docs/guides/04-local-kubernetes-minikube.md)** — Deploy the full stack into Minikube using [`infra/k8s/local-minikube.yaml`](infra/k8s/local-minikube.yaml).
 - **Specs & Delivery Plans**
-  - [Domain Primer & Plain-English BRD](docs/ip_platform_domain_primer_and_brd.md) · [MVP Solution Architecture Document (SAD)](docs/ip_platform_mvp_sad.md) · [Vertical-Slice Plans (`docs/plans/`)](docs/plans/)
+  - [Low-Level Design: Core System, Payment Rails & Cash Reconciliation](docs/architecture/LLD-payment-and-core-system.md) · [Domain Primer & Plain-English BRD](docs/ip_platform_domain_primer_and_brd.md) · [MVP Solution Architecture Document (SAD)](docs/ip_platform_mvp_sad.md) · [Vertical-Slice Plans (`docs/plans/`)](docs/plans/)
 
 ---
 
