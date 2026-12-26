@@ -78,7 +78,7 @@ All Azure resources are declared in `infra/terraform/main.tf` (`Terraform >= 1.9
 | :--- | :--- |
 | `Chart.yaml` & `values.yaml` | Defines image repos, resource requests/limits, `messaging.transport: AzureServiceBus`, `messaging.renewalsQueueName: renewals-dispatch`, Key Vault CSI, and KEDA thresholds |
 | `templates/serviceaccount.yaml` | Creates `ip-platform-api` ServiceAccount with `azure.workload.identity/client-id` annotation |
-| `templates/secretproviderclass.yaml` | Mounts `ConnectionStrings--DefaultConnection` from Azure Key Vault via CSI driver and syncs K8s Secret `ip-platform-secrets` (`ConnectionStrings__DefaultConnection`) |
+| `templates/secretproviderclass.yaml` | Mounts `ConnectionStrings--DefaultConnection` (and, in production, `PaymentWebhooks--Secrets--card` / `PaymentWebhooks--Secrets--ach` HMAC signing keys for Slice 5) from Azure Key Vault via CSI driver and syncs K8s Secret `ip-platform-secrets` |
 | `templates/api-deployment.yaml` | Runs `.NET 11` container as non-root (`uid: 1654`), drops all Linux capabilities, injects `AzureBlob__AccountName`, `AzureBlob__ContainerName` (`ip-documents`), `AzureBlob__CreateContainerIfNotExists="false"`, `Messaging__Transport`, `AzureServiceBus__Namespace`, and probes `/health/live` & `/health/ready` on `:8080` |
 | `templates/web-deployment.yaml` | Runs `Angular 22` Nginx container on `:8080` with `/` liveness & readiness probes |
 | `templates/keda-scaledobject.yaml` | Configures `TriggerAuthentication` (`podIdentity.provider: azure-workload`) + `ScaledObject` scaling `ip-platform-api` from `minReplicaCount: 2` to `maxReplicaCount: 10` when `renewals-dispatch` queue exceeds `10` messages |
@@ -131,7 +131,7 @@ What `deploy-azure.sh` executes end-to-end:
 
 The GitHub Actions workflow runs on every `push` and `pull_request` to `main` (plus manual `workflow_dispatch`):
 
-1. **`backend-ci`**: `.NET 11` Release build + `dotnet test IpPlatform.slnx` (Unit + `NetArchTest` + Testcontainers Integration).
+1. **`backend-ci`**: `.NET 11` Release build + `dotnet test IpPlatform.slnx` (`111` backend tests: `54` Unit + `40` `NetArchTest` incl. PCI raw-PAN rules + `17` 4-container Testcontainers Integration across `20` tables).
 2. **`frontend-ci`**: Node 22 `npm ci`, production `npm run build`, and headless Vitest (`npm test -- --watch=false`).
 3. **`infra-validate`**: `docker compose config --quiet`, `bash -n infra/scripts/deploy-azure.sh`, Terraform `1.9.8` `fmt -check` & `validate`, and Helm `v3.16.3` `lint` & `template`.
 4. **`deploy-azure`** *(gated on `vars.AZURE_DEPLOY_ENABLED == 'true'` or `workflow_dispatch` with `run_deploy: true`)*: Authenticates via **GitHub OIDC federated credentials** (`secrets.AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` — zero client secrets), applies Terraform, builds/pushes images to ACR, and rolls out the Helm chart to AKS.
@@ -159,3 +159,11 @@ helm upgrade --install ip-platform infra/helm/ip-platform \
   --reuse-values \
   --set api.applyMigrationsOnStartup=true
 ```
+
+---
+
+## 7. Related Architecture Documents
+
+- [As-Built Core System LLD (`Slices 0–3 & 5`)](../architecture/LLD-core-system.md)
+- [Payment Rails & Bank Reconciliation Specification (`Slices 5–8`, incl. Key Vault PGP keys for Slice 6)](../architecture/SPEC-payment-rails-and-reconciliation.md)
+- [Slice 4 Plan — E2E Hardening, `AzureServiceBus` Switch & Modular Terraform](../plans/slice-04-e2e-cicd-and-aks.md)

@@ -17,7 +17,7 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225193305_InitialPayments";
+    public override string LastMigrationId => "20261226091245_AddCardAndAchApiRails";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -78,6 +78,125 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_payments_outbox_tenant_id");
 
                 b.ToTable("outbox_messages", "payments");
+            });
+
+        modelBuilder.Entity("IpPlatform.Modules.Payments.Domain.Aggregates.PaymentInstruction", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<int>("AttemptCount")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasDefaultValue(0)
+                    .HasColumnName("attempt_count");
+
+                b.Property<DateTimeOffset?>("AuthExpiresAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("auth_expires_at_utc");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at_utc");
+
+                b.Property<string>("Direction")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("direction");
+
+                b.Property<long?>("DisputeFeeMinorUnits")
+                    .HasColumnType("bigint")
+                    .HasColumnName("dispute_fee_minor_units");
+
+                b.Property<string>("ExternalTransactionId")
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)")
+                    .HasColumnName("external_transaction_id");
+
+                b.Property<Guid>("InstrumentId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("instrument_id");
+
+                b.Property<Guid?>("InvoiceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("invoice_id");
+
+                b.Property<string>("InvoiceKind")
+                    .HasMaxLength(24)
+                    .HasColumnType("character varying(24)")
+                    .HasColumnName("invoice_kind");
+
+                b.Property<string>("LastDetail")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("last_detail");
+
+                b.Property<string>("Rail")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("rail");
+
+                b.Property<Guid?>("RenewalOrderId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("renewal_order_id");
+
+                b.Property<string>("ReturnOrDeclineCode")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("return_or_decline_code");
+
+                b.Property<string>("SecCode")
+                    .HasMaxLength(8)
+                    .HasColumnType("character varying(8)")
+                    .HasColumnName("sec_code");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("status");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at_utc");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Amount", "IpPlatform.Modules.Payments.Domain.Aggregates.PaymentInstruction.Amount#Money", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<long>("AmountMinorUnits")
+                            .HasColumnType("bigint")
+                            .HasColumnName("amount_minor_units");
+
+                        b1.Property<string>("Currency")
+                            .IsRequired()
+                            .HasColumnType("char(3)")
+                            .HasColumnName("currency");
+                    });
+
+                b.HasKey("Id");
+
+                b.HasIndex("ExternalTransactionId")
+                    .HasDatabaseName("ix_payment_instructions_ext_tx");
+
+                b.HasIndex("InstrumentId");
+
+                b.HasIndex("TenantId")
+                    .HasDatabaseName("ix_payment_instructions_tenant_id");
+
+                b.ToTable("payment_instructions", "payments", t =>
+                    {
+                        t.HasCheckConstraint("ck_payment_instructions_amount_positive", "amount_minor_units > 0");
+
+                        t.HasCheckConstraint("ck_payment_instructions_attempt_non_negative", "attempt_count >= 0");
+                    });
             });
 
         modelBuilder.Entity("IpPlatform.Modules.Payments.Domain.Aggregates.PtoTransaction", b =>
@@ -426,6 +545,184 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("IpPlatform.Modules.Payments.Domain.Aggregates.TenantPaymentInstrument", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("BrandOrBank")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("character varying(80)")
+                    .HasColumnName("brand_or_bank");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at_utc");
+
+                b.Property<int?>("ExpMonth")
+                    .HasColumnType("integer")
+                    .HasColumnName("exp_month");
+
+                b.Property<int?>("ExpYear")
+                    .HasColumnType("integer")
+                    .HasColumnName("exp_year");
+
+                b.Property<string>("ExternalToken")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)")
+                    .HasColumnName("external_token");
+
+                b.Property<int>("FailedVerifyAttempts")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasDefaultValue(0)
+                    .HasColumnName("failed_verify_attempts");
+
+                b.Property<string>("InstrumentType")
+                    .IsRequired()
+                    .HasMaxLength(24)
+                    .HasColumnType("character varying(24)")
+                    .HasColumnName("instrument_type");
+
+                b.Property<bool>("IsDefault")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("is_default");
+
+                b.Property<string>("Last4")
+                    .IsRequired()
+                    .HasColumnType("char(4)")
+                    .HasColumnName("last4");
+
+                b.Property<long?>("MicroDepositAMinorUnits")
+                    .HasColumnType("bigint")
+                    .HasColumnName("micro_deposit_a_minor");
+
+                b.Property<long?>("MicroDepositBMinorUnits")
+                    .HasColumnType("bigint")
+                    .HasColumnName("micro_deposit_b_minor");
+
+                b.Property<string>("RoutingLast4")
+                    .HasColumnType("char(4)")
+                    .HasColumnName("routing_last4");
+
+                b.Property<string>("StatusReason")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("status_reason");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at_utc");
+
+                b.Property<string>("VerificationStatus")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("verification_status");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TenantId")
+                    .HasDatabaseName("ix_payment_instruments_tenant_id");
+
+                b.HasIndex("TenantId", "ExternalToken")
+                    .IsUnique()
+                    .HasDatabaseName("ux_payment_instruments_tenant_token");
+
+                b.ToTable("tenant_payment_instruments", "payments", t =>
+                    {
+                        t.HasCheckConstraint("ck_instruments_failed_attempts_non_negative", "failed_verify_attempts >= 0");
+
+                        t.HasCheckConstraint("ck_instruments_no_pan_length", "char_length(last4) = 4");
+                    });
+            });
+
+        modelBuilder.Entity("IpPlatform.Modules.Payments.Domain.Entities.PaymentRailAttempt", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<int>("AttemptNumber")
+                    .HasColumnType("integer")
+                    .HasColumnName("attempt_number");
+
+                b.Property<string>("FailureCode")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("failure_code");
+
+                b.Property<string>("FailureDetail")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("failure_detail");
+
+                b.Property<string>("IdempotencyKey")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("idempotency_key");
+
+                b.Property<string>("NetworkReference")
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)")
+                    .HasColumnName("network_reference");
+
+                b.Property<DateTimeOffset>("OccurredAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("occurred_at_utc");
+
+                b.Property<string>("Outcome")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("outcome");
+
+                b.Property<Guid>("PaymentInstructionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("payment_instruction_id");
+
+                b.Property<string>("Phase")
+                    .IsRequired()
+                    .HasMaxLength(24)
+                    .HasColumnType("character varying(24)")
+                    .HasColumnName("phase");
+
+                b.Property<long?>("ProcessorFeeMinorUnits")
+                    .HasColumnType("bigint")
+                    .HasColumnName("processor_fee_minor_units");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.HasKey("Id");
+
+                b.HasIndex("PaymentInstructionId")
+                    .HasDatabaseName("ix_rail_attempts_instruction_id");
+
+                b.HasIndex("TenantId")
+                    .HasDatabaseName("ix_rail_attempts_tenant_id");
+
+                b.HasIndex("TenantId", "IdempotencyKey")
+                    .IsUnique()
+                    .HasDatabaseName("ux_rail_attempts_tenant_idempotency");
+
+                b.ToTable("payment_rail_attempts", "payments", t =>
+                    {
+                        t.HasCheckConstraint("ck_rail_attempts_attempt_positive", "attempt_number > 0");
+                    });
+            });
+
         modelBuilder.Entity("IpPlatform.Modules.Payments.Domain.Entities.RenewalInvoiceLineItem", b =>
             {
                 b.Property<Guid>("Id")
@@ -500,6 +797,62 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("IpPlatform.Modules.Payments.Infrastructure.Persistence.InboundWebhookEvent", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("EventType")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("character varying(80)")
+                    .HasColumnName("event_type");
+
+                b.Property<string>("PayloadJson")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("payload_json");
+
+                b.Property<string>("PayloadSha256")
+                    .IsRequired()
+                    .HasColumnType("char(64)")
+                    .HasColumnName("payload_sha256");
+
+                b.Property<string>("Provider")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("provider");
+
+                b.Property<string>("ProviderEventId")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)")
+                    .HasColumnName("provider_event_id");
+
+                b.Property<DateTimeOffset>("ReceivedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("received_at_utc");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Provider", "ProviderEventId")
+                    .IsUnique()
+                    .HasDatabaseName("ux_inbound_webhooks_provider_event");
+
+                b.ToTable("inbound_webhook_events", "payments");
+            });
+
+        modelBuilder.Entity("IpPlatform.Modules.Payments.Domain.Aggregates.PaymentInstruction", b =>
+            {
+                b.HasOne("IpPlatform.Modules.Payments.Domain.Aggregates.TenantPaymentInstrument", null)
+                    .WithMany()
+                    .HasForeignKey("InstrumentId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("IpPlatform.Modules.Payments.Domain.Aggregates.PtoTransaction", b =>
             {
                 b.HasOne("IpPlatform.Modules.Payments.Domain.Aggregates.RenewalOrder", null)
@@ -518,6 +871,15 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("IpPlatform.Modules.Payments.Domain.Entities.PaymentRailAttempt", b =>
+            {
+                b.HasOne("IpPlatform.Modules.Payments.Domain.Aggregates.PaymentInstruction", null)
+                    .WithMany("Attempts")
+                    .HasForeignKey("PaymentInstructionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("IpPlatform.Modules.Payments.Domain.Entities.RenewalInvoiceLineItem", b =>
             {
                 b.HasOne("IpPlatform.Modules.Payments.Domain.Aggregates.RenewalInvoice", null)
@@ -525,6 +887,11 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("InvoiceId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("IpPlatform.Modules.Payments.Domain.Aggregates.PaymentInstruction", b =>
+            {
+                b.Navigation("Attempts");
             });
 
         modelBuilder.Entity("IpPlatform.Modules.Payments.Domain.Aggregates.RenewalInvoice", b =>

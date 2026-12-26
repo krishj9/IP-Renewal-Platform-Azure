@@ -120,4 +120,22 @@ public sealed class SoftwareInvoice : AggregateRoot<Guid>
 
         return invoice;
     }
+
+    public void MarkPaid(DateTimeOffset paidAtUtc)
+    {
+        if (Status == InvoiceStatus.PAID)
+        {
+            return;
+        }
+
+        if (Status == InvoiceStatus.VOID)
+        {
+            throw new DomainException(
+                "INVOICE_VOID_CANNOT_BE_PAID",
+                $"Void software invoice '{InvoiceNumber}' cannot be marked PAID.",
+                httpStatusCode: 409);
+        }
+
+        Status = InvoiceStatus.PAID;
+    }
 }

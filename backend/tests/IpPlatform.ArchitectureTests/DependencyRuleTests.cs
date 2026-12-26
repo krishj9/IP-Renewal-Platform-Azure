@@ -211,6 +211,35 @@ public sealed class DependencyRuleTests
         Assert.Empty(offending);
     }
 
+    [Theory]
+    [MemberData(nameof(DomainAndApplicationAssemblies))]
+    public void DomainAndApplication_DoNotExposeRawPaymentCardOrAccountProperties(Assembly assembly)
+    {
+        string[] forbiddenTokens = ["CardNumber", "Pan", "Cvv", "Cvc", "RawAccountNumber"];
+
+        var offending = assembly.GetTypes()
+            .SelectMany(t => t.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                .Where(p => forbiddenTokens.Any(tok =>
+                    p.Name.Contains(tok, StringComparison.OrdinalIgnoreCase)))
+                .Select(p => $"{t.FullName}.{p.Name}"))
+            .ToList();
+
+        Assert.Empty(offending);
+    }
+
+    [Fact]
+    public void PaymentsApplication_DoesNotDependOnHttpClientOrCryptoXml()
+    {
+        var result = Types.InAssembly(PaymentsApplication)
+            .ShouldNot()
+            .HaveDependencyOnAny(
+                "System.Net.Http",
+                "System.Security.Cryptography.Xml")
+            .GetResult();
+
+        Assert.True(result.IsSuccessful, FormatFailures(PaymentsApplication, result));
+    }
+
     public static IEnumerable<object[]> DomainAssemblies =>
     [
         [TenancyDomain],

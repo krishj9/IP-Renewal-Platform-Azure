@@ -3,6 +3,8 @@ using IpPlatform.Modules.Payments.Application.Ports;
 using IpPlatform.Modules.Payments.Infrastructure.Persistence;
 using IpPlatform.Modules.Payments.Infrastructure.Persistence.Repositories;
 using IpPlatform.Modules.Payments.Infrastructure.PtoAdapters;
+using IpPlatform.Modules.Payments.Infrastructure.RailAdapters;
+using IpPlatform.Modules.Payments.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -41,6 +43,9 @@ public static class PaymentsModuleExtensions
         services.AddScoped<IRenewalOrderRepository, RenewalOrderRepository>();
         services.AddScoped<IPtoTransactionRepository, PtoTransactionRepository>();
         services.AddScoped<IRenewalInvoiceRepository, RenewalInvoiceRepository>();
+        services.AddScoped<ITenantPaymentInstrumentRepository, TenantPaymentInstrumentRepository>();
+        services.AddScoped<IPaymentInstructionRepository, PaymentInstructionRepository>();
+        services.AddScoped<IInboundWebhookInboxStore, InboundWebhookInboxStore>();
         services.AddScoped<IPaymentsUnitOfWork, PaymentsUnitOfWork>();
 
         services.AddSingleton<IMockPtoModeStore, InMemoryMockPtoModeStore>();
@@ -48,6 +53,12 @@ public static class PaymentsModuleExtensions
         services.AddSingleton<MockBulkPtoAdapter>();
         services.AddSingleton<MockAgentPtoAdapter>();
         services.AddSingleton<IPtoGatewayResolver, PtoGatewayResolver>();
+
+        services.AddSingleton<IMockRailModeStore, InMemoryMockRailModeStore>();
+        services.AddSingleton<MockCardPaymentRailAdapter>();
+        services.AddSingleton<MockAchApiRailAdapter>();
+        services.AddSingleton<IPaymentRailResolver, PaymentRailResolver>();
+        services.AddSingleton<IWebhookSignatureVerifier, HmacSha256WebhookVerifier>();
 
         return services;
     }

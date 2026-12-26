@@ -24,7 +24,9 @@ public sealed class OutboxRelayWorker(
         [typeof(RenewalApprovedIntegrationEvent).FullName!] = typeof(RenewalApprovedIntegrationEvent),
         [typeof(CheckPtoStatusIntegrationEvent).FullName!] = typeof(CheckPtoStatusIntegrationEvent),
         [typeof(RenewalConfirmedIntegrationEvent).FullName!] = typeof(RenewalConfirmedIntegrationEvent),
-        [typeof(PaymentExceptionRaisedIntegrationEvent).FullName!] = typeof(PaymentExceptionRaisedIntegrationEvent)
+        [typeof(PaymentExceptionRaisedIntegrationEvent).FullName!] = typeof(PaymentExceptionRaisedIntegrationEvent),
+        [typeof(CheckPaymentRailStatusIntegrationEvent).FullName!] = typeof(CheckPaymentRailStatusIntegrationEvent),
+        [typeof(InvoiceFundedIntegrationEvent).FullName!] = typeof(InvoiceFundedIntegrationEvent)
     };
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)

@@ -88,7 +88,7 @@ public sealed class AuditSaveChangesInterceptor(
             }
 
             var entityTypeName = entry.Metadata.ClrType.Name;
-            if (string.Equals(entityTypeName, "AuditEntry", StringComparison.Ordinal))
+            if (entityTypeName is "AuditEntry" or "InboundWebhookEvent")
             {
                 continue;
             }
@@ -202,6 +202,59 @@ public sealed class AuditSaveChangesInterceptor(
             }
         }
 
+        if (string.Equals(entityType, "TenantPaymentInstrument", StringComparison.Ordinal) &&
+            entry.State == EntityState.Modified &&
+            entry.Metadata.FindProperty("VerificationStatus") is not null)
+        {
+            var statusProp = entry.Property("VerificationStatus");
+            if (statusProp.IsModified)
+            {
+                return statusProp.CurrentValue?.ToString() switch
+                {
+                    "VERIFIED" => "PAYMENT_INSTRUMENT_VERIFIED",
+                    "VERIFICATION_LOCKED" => "PAYMENT_INSTRUMENT_LOCKED",
+                    "DEBIT_FILTER_BLOCKED" => "PAYMENT_INSTRUMENT_DEBIT_FILTER_BLOCKED",
+                    "INVALIDATED" => "PAYMENT_INSTRUMENT_INVALIDATED",
+                    _ => "PAYMENT_INSTRUMENT_UPDATED"
+                };
+            }
+        }
+
+        if (string.Equals(entityType, "PaymentInstruction", StringComparison.Ordinal) &&
+            entry.State == EntityState.Modified &&
+            entry.Metadata.FindProperty("Status") is not null)
+        {
+            var statusProp = entry.Property("Status");
+            if (statusProp.IsModified)
+            {
+                return statusProp.CurrentValue?.ToString() switch
+                {
+                    "AUTHORIZED" => "PAYMENT_CARD_AUTHORIZED",
+                    "CAPTURED" => "PAYMENT_CARD_CAPTURED",
+                    "DISPUTED" => "PAYMENT_CARD_DISPUTED",
+                    "ACCEPTED_BY_ODFI" => "PAYMENT_ACH_ACCEPTED_BY_ODFI",
+                    "SETTLED_PROVISIONAL" => "PAYMENT_ACH_SETTLED_PROVISIONAL",
+                    "FINALIZED" => "PAYMENT_ACH_FINALIZED",
+                    "RETURNED" => "PAYMENT_ACH_RETURNED",
+                    "DECLINED" => "PAYMENT_RAIL_DECLINED",
+                    "AWAITING_GATEWAY_CONFIRMATION" => "PAYMENT_RAIL_AWAITING_CONFIRMATION",
+                    _ => "PAYMENT_INSTRUCTION_UPDATED"
+                };
+            }
+        }
+
+        if (entityType is "SoftwareInvoice" or "RenewalInvoice" &&
+            entry.State == EntityState.Modified &&
+            entry.Metadata.FindProperty("Status") is not null)
+        {
+            var statusProp = entry.Property("Status");
+            if (statusProp.IsModified &&
+                string.Equals(statusProp.CurrentValue?.ToString(), "PAID", StringComparison.Ordinal))
+            {
+                return entityType == "SoftwareInvoice" ? "SOFTWARE_INVOICE_PAID" : "RENEWAL_INVOICE_PAID";
+            }
+        }
+
         return (entityType, entry.State) switch
         {
             ("Tenant", EntityState.Added) => "TENANT_ONBOARDED",
@@ -213,6 +266,9 @@ public sealed class AuditSaveChangesInterceptor(
             ("RenewalOrder", EntityState.Added) => "RENEWAL_ORDER_CREATED",
             ("PtoTransaction", EntityState.Added) => "PTO_TRANSACTION_CREATED",
             ("RenewalInvoice", EntityState.Added) => "RENEWAL_INVOICE_ISSUED",
+            ("TenantPaymentInstrument", EntityState.Added) => "PAYMENT_INSTRUMENT_REGISTERED",
+            ("PaymentInstruction", EntityState.Added) => "PAYMENT_INSTRUCTION_CREATED",
+            ("PaymentRailAttempt", EntityState.Added) => "PAYMENT_RAIL_ATTEMPT_RECORDED",
             ("ExceptionTicket", EntityState.Added) => "EXCEPTION_TICKET_CREATED",
             (_, EntityState.Added) => $"{ToUpperSnake(entityType)}_CREATED",
             (_, EntityState.Modified) => $"{ToUpperSnake(entityType)}_UPDATED",

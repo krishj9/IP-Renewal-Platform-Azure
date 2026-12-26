@@ -53,6 +53,27 @@ describe('RenewalsPageComponent', () => {
             listRenewals: () => of(sampleOrders),
             instructRenewal: () => of(sampleOrders[0]),
             approveRenewal: () => of(sampleOrders[0]),
+            listPaymentInstruments: () =>
+              of([
+                {
+                  id: 'inst-1',
+                  tenantId: 'tenant-1',
+                  instrumentType: 'BANK_ACH' as const,
+                  externalToken: 'ba_tok_test_001',
+                  brandOrBank: 'SVB Commercial',
+                  last4: '6789',
+                  routingLast4: '0021',
+                  expMonth: null,
+                  expYear: null,
+                  verificationStatus: 'MICRO_DEPOSITS_SENT',
+                  failedVerifyAttempts: 0,
+                  isDefault: true,
+                  statusReason: null,
+                  createdAtUtc: '2026-02-01T09:00:00Z',
+                  updatedAtUtc: '2026-02-01T09:00:00Z',
+                },
+              ]),
+            listPaymentInstructions: () => of([]),
           },
         },
         {
@@ -74,20 +95,20 @@ describe('RenewalsPageComponent', () => {
 
   it('shows Approve Payment button for FINANCE_APPROVER on INSTRUCTED_PAY order', async () => {
     const fixture = setup('FINANCE_APPROVER');
-    fixture.detectChanges();
-    await fixture.whenStable();
+    await fixture.componentInstance.refreshAll();
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('EP-YR-04');
     expect(text).toContain('$1,350.00');
     expect(text).toContain('Approve Payment');
+    expect(text).toContain('MICRO_DEPOSITS_SENT');
+    expect(text).toContain('Verify 32¢ & 45¢');
   });
 
   it('hides Approve Payment button for IP_MANAGER', async () => {
     const fixture = setup('IP_MANAGER');
-    fixture.detectChanges();
-    await fixture.whenStable();
+    await fixture.componentInstance.refreshAll();
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent as string;

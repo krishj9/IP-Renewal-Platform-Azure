@@ -62,7 +62,7 @@ Apply **`infra/k8s/local-minikube.yaml`**, which provisions `postgres`, `rabbitm
 kubectl apply -f infra/k8s/local-minikube.yaml
 ```
 
-Watch the pods become `Running` and `Ready` (on startup, `ip-platform-api` runs in `Development` mode with `Database__ApplyMigrationsOnStartup=true`, automatically applying all 4 EF Core 11 schemas: `ops`, `tenancy`, `docketing`, `payments`):
+Watch the pods become `Running` and `Ready` (on startup, `ip-platform-api` runs in `Development` mode with `Database__ApplyMigrationsOnStartup=true`, automatically applying all 4 EF Core 11 schemas and `20` tables across `ops`, `tenancy`, `docketing`, and `payments` including Slice 5 Card/ACH rail tables):
 
 ```bash
 kubectl -n ip-platform-local get pods -w
@@ -144,10 +144,17 @@ kubectl -n ip-platform-local logs -f deployment/ip-platform-api
 # Inspect bulk CSV batches dropped onto Mock SFTP
 kubectl -n ip-platform-local exec -it deployment/sftp -- ls -la /home/pto_bulk/upload
 
-# Check applied PostgreSQL schemas
+# Check applied PostgreSQL schemas and payments tables (including Slice 5 rail tables)
 kubectl -n ip-platform-local exec -it deployment/postgres -- \
-  psql -U ip_user -d ip_platform -c '\dn'
+  psql -U ip_user -d ip_platform -c '\dn' -c '\dt payments.*'
+
+# Verify Slice 5 mock payment rail modes through the Nginx -> API proxy
+curl -s http://localhost:8080/api/v1/mocks/rails/modes \
+  -H "X-Actor-Id: ops-minikube" \
+  -H "X-Role: PLATFORM_OPS"
 ```
+
+> See [As-Built Core System LLD](../architecture/LLD-core-system.md) and [02 — API & Domain Cookbook](02-api-and-domain-cookbook.md) for full Card/ACH and HMAC webhook `curl` recipes.
 
 ---
 

@@ -112,4 +112,22 @@ public sealed class RenewalInvoice : AggregateRoot<Guid>
             issuedAtUtc.AddDays(30),
             items);
     }
+
+    public void MarkPaid(DateTimeOffset paidAtUtc)
+    {
+        if (Status == RenewalInvoiceStatus.PAID)
+        {
+            return;
+        }
+
+        if (Status == RenewalInvoiceStatus.VOID)
+        {
+            throw new DomainException(
+                "INVOICE_VOID_CANNOT_BE_PAID",
+                $"Void renewal invoice '{InvoiceNumber}' cannot be marked PAID.",
+                httpStatusCode: 409);
+        }
+
+        Status = RenewalInvoiceStatus.PAID;
+    }
 }

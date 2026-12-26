@@ -21,6 +21,12 @@ describe('OpsPageComponent', () => {
                 { channel: 'BULK_CSV', mode: 'PARTIAL_FAIL' },
                 { channel: 'LOCAL_AGENT', mode: 'FEE_VARIANCE' },
               ]),
+            getMockRailModes: () =>
+              of([
+                { rail: 'CREDIT_CARD_API', mode: 'SUCCESS' },
+                { rail: 'ACH_API', mode: 'RETURN_R29' },
+              ]),
+            listPaymentInstructions: () => of([]),
             listExceptions: () =>
               of([
                 {
@@ -63,5 +69,7 @@ describe('OpsPageComponent', () => {
     expect(text).toContain('API_REST');
     expect(text).toContain('PAYMENT_TIMEOUT');
     expect(text).toContain('Resolve Ticket');
+    expect(text).toContain('CREDIT_CARD_API');
+    expect(text).toContain('ACH_API');
   });
 });

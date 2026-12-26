@@ -7,6 +7,10 @@ import {
   ExceptionTicketDto,
   MockPtoMode,
   MockPtoModeDto,
+  MockRailMode,
+  MockRailModeDto,
+  PaymentInstructionDto,
+  PaymentRail,
   PtoChannel,
 } from '../../core/models/payments.models';
 import { ProblemDetailsError } from '../../core/models/tenancy.models';
@@ -19,6 +23,12 @@ interface ResolutionFormModel {
   action: ExceptionResolutionAction;
   externalReceiptReference: string;
   notes: string;
+}
+
+interface WebhookSimFormModel {
+  externalTransactionId: string;
+  eventType: string;
+  returnOrDisputeCode: string;
 }
 
 @Component({
@@ -84,6 +94,64 @@ interface ResolutionFormModel {
               </select>
             </div>
           }
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="rails-heading">
+        <div class="card-header">
+          <h2 id="rails-heading">Card &amp; ACH Payment Rail Chaos &amp; HMAC Webhook Simulator (Slice 5)</h2>
+          <span class="pill" [class.ok]="isPlatformOps()">Requires: PLATFORM_OPS</span>
+        </div>
+
+        <div class="mock-grid">
+          @for (item of railModes(); track item.rail) {
+            <div class="mock-tile">
+              <div class="mock-title">{{ item.rail }}</div>
+              <select
+                [value]="item.mode"
+                (change)="onRailModeChange(item.rail, $event)"
+                [disabled]="!isPlatformOps()"
+                [attr.aria-label]="'Mode for ' + item.rail"
+              >
+                @for (mode of allowedModesForRail(item.rail); track mode) {
+                  <option [value]="mode">{{ mode }}</option>
+                }
+              </select>
+            </div>
+          }
+
+          <form (submit)="onSimulateWebhook($event)" novalidate class="mock-tile">
+            <div class="mock-title">Simulate Signed HMAC Webhook</div>
+            <select [formField]="webhookForm.externalTransactionId">
+              <option value="">Select Payment Instruction</option>
+              @for (pi of railInstructions(); track pi.id) {
+                @if (pi.externalTransactionId) {
+                  <option [value]="pi.externalTransactionId">
+                    {{ pi.rail }} · {{ pi.externalTransactionId }} ({{ pi.status }})
+                  </option>
+                }
+              }
+            </select>
+            <select [formField]="webhookForm.eventType">
+              <option value="payment_intent.captured">payment_intent.captured</option>
+              <option value="charge.dispute.created">charge.dispute.created (Chargeback)</option>
+              <option value="ach.transfer.settled">ach.transfer.settled</option>
+              <option value="ach.transfer.returned">ach.transfer.returned (R-Code)</option>
+              <option value="ach.transfer.noc">ach.transfer.noc (NOC C01)</option>
+            </select>
+            <input
+              type="text"
+              [formField]="webhookForm.returnOrDisputeCode"
+              placeholder="Return/Dispute code (e.g. R29, R01, C01, fraudulent)"
+            />
+            <button
+              type="submit"
+              class="btn-primary-sm"
+              [disabled]="simulatingWebhook() || !isPlatformOps()"
+            >
+              {{ simulatingWebhook() ? 'Sending...' : 'Send HMAC Webhook' }}
+            </button>
+          </form>
         </div>
       </section>
 
@@ -528,10 +596,13 @@ export class OpsPageComponent {
   private readonly docketingApi = inject(DocketingApiService);
 
   readonly mockModes = signal<MockPtoModeDto[]>([]);
+  readonly railModes = signal<MockRailModeDto[]>([]);
+  readonly railInstructions = signal<PaymentInstructionDto[]>([]);
   readonly tickets = signal<ExceptionTicketDto[]>([]);
   readonly loading = signal(false);
   readonly flushingBulk = signal(false);
   readonly resolving = signal(false);
+  readonly simulatingWebhook = signal(false);
   readonly receiptFile = signal<File | null>(null);
   readonly errorMessage = signal<string | null>(null);
   readonly successMessage = signal<string | null>(null);
@@ -555,8 +626,25 @@ export class OpsPageComponent {
     required(path.action);
   });
 
+  private readonly webhookModel = signal<WebhookSimFormModel>({
+    externalTransactionId: '',
+    eventType: 'ach.transfer.returned',
+    returnOrDisputeCode: 'R29',
+  });
+
+  readonly webhookForm = form(this.webhookModel, (path) => {
+    required(path.externalTransactionId);
+    required(path.eventType);
+  });
+
   constructor() {
     void this.refreshAll();
+  }
+
+  allowedModesForRail(rail: PaymentRail): readonly MockRailMode[] {
+    return rail === 'CREDIT_CARD_API'
+      ? ['SUCCESS', 'SOFT_DECLINE', 'HARD_DECLINE', 'TIMEOUT', 'CHARGEBACK']
+      : ['SUCCESS_T1', 'TIMEOUT', 'RETURN_R01', 'RETURN_R02', 'RETURN_R29', 'NOC_C01'];
   }
 
   allowedModesFor(channel: PtoChannel): readonly MockPtoMode[] {
@@ -597,16 +685,73 @@ export class OpsPageComponent {
         ]);
         this.mockModes.set(modes);
         this.tickets.set(list);
+        if (typeof this.paymentsApi.listPaymentInstructions === 'function') {
+          this.railInstructions.set(await firstValueFrom(this.paymentsApi.listPaymentInstructions()));
+        }
       } else {
         const modes = await firstValueFrom(this.paymentsApi.getMockModes());
         this.mockModes.set(modes);
         this.tickets.set([]);
+        this.railInstructions.set([]);
+      }
+
+      if (typeof this.paymentsApi.getMockRailModes === 'function') {
+        this.railModes.set(await firstValueFrom(this.paymentsApi.getMockRailModes()));
       }
     } catch (err) {
       this.errorMessage.set(this.extractError(err, 'Failed to load Ops dashboard.'));
     } finally {
       this.loading.set(false);
     }
+  }
+
+  async onRailModeChange(rail: PaymentRail, event: Event): Promise<void> {
+    const select = event.target as HTMLSelectElement;
+    const mode = select.value as MockRailMode;
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+    try {
+      await firstValueFrom(this.paymentsApi.setMockRailMode(rail, mode));
+      this.successMessage.set(`Set ${rail} mock mode to ${mode}.`);
+      await this.refreshAll();
+    } catch (err) {
+      this.errorMessage.set(this.extractError(err, 'Failed to update mock rail mode.'));
+    }
+  }
+
+  async onSimulateWebhook(event: Event): Promise<void> {
+    event.preventDefault();
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+    await submit(this.webhookForm, async () => {
+      const value = this.webhookModel();
+      this.simulatingWebhook.set(true);
+      try {
+        const isAch = value.eventType.startsWith('ach.');
+        const res = await firstValueFrom(
+          this.paymentsApi.simulatePaymentWebhook({
+            provider: isAch ? 'ach' : 'card',
+            eventType: value.eventType,
+            eventId: null,
+            idempotencyKey: null,
+            externalTransactionId: value.externalTransactionId.trim(),
+            processorFeeMinorUnits: isAch ? null : 5105,
+            networkReference: 'SIM-NET-001',
+            returnOrDisputeCode: value.returnOrDisputeCode.trim() || null,
+            disputeFeeMinorUnits: value.eventType === 'charge.dispute.created' ? 1500 : null,
+            detail: `Simulated ${value.eventType} webhook from Ops console.`,
+          }),
+        );
+        this.successMessage.set(
+          `Processed HMAC webhook ${res.eventType} -> instruction status: ${res.resultingStatus ?? 'N/A'}.`,
+        );
+        await this.refreshAll();
+      } catch (err) {
+        this.errorMessage.set(this.extractError(err, 'Failed to simulate HMAC webhook.'));
+      } finally {
+        this.simulatingWebhook.set(false);
+      }
+    });
   }
 
   async onModeChange(channel: PtoChannel, event: Event): Promise<void> {

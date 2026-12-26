@@ -1,7 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
+import { FormField, form, required, submit } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import {
+  PaymentInstructionDto,
+  PaymentInstrumentDto,
+  PaymentInstrumentType,
+  PaymentRail,
   RenewalInstructionDecision,
   RenewalOrderDto,
 } from '../../core/models/payments.models';
@@ -12,10 +17,21 @@ import { PaymentsApiService } from '../../core/services/payments-api.service';
 import { SessionContextService } from '../../core/services/session-context.service';
 import { TenancyApiService } from '../../core/services/tenancy-api.service';
 
+interface RegisterInstrumentFormModel {
+  instrumentType: PaymentInstrumentType;
+  externalToken: string;
+  brandOrBank: string;
+  last4: string;
+  routingNumber9Digits: string;
+  expMonth: string;
+  expYear: string;
+  instantVerified: boolean;
+}
+
 @Component({
   selector: 'app-renewals-page',
   standalone: true,
-  imports: [MoneyPipe],
+  imports: [MoneyPipe, FormField],
   template: `
     <div class="page">
       <header class="page-header">
@@ -153,6 +169,181 @@ import { TenancyApiService } from '../../core/services/tenancy-api.service';
         }
       </section>
 
+      <section class="card" aria-labelledby="instruments-heading">
+        <div class="card-header">
+          <h2 id="instruments-heading">Tokenized Payment Instruments &amp; Rail Funding (Slice 5)</h2>
+          <span class="pill" [class.ok]="canManageInstruments()">
+            Manage: COMPANY_ADMIN / FINANCE_APPROVER
+          </span>
+        </div>
+
+        <div class="rail-grid">
+          <div class="rail-col">
+            <h3 class="sub-heading">Registered Instruments (PCI-DSS SAQ-A Vault Tokens)</h3>
+            @if (instruments().length === 0) {
+              <div class="empty-state">
+                <p>No tokenized Card or Corporate ACH instruments yet.</p>
+                <small>Register a <code>pm_cc_*</code> card or <code>ba_tok_*</code> ACH bank token on the right.</small>
+              </div>
+            } @else {
+              <div class="instrument-list">
+                @for (inst of instruments(); track inst.id) {
+                  <article class="instrument-card">
+                    <div class="instrument-top">
+                      <div>
+                        <span class="inv-type" [class.renewal]="inst.instrumentType === 'BANK_ACH'">
+                          {{ inst.instrumentType }}
+                        </span>
+                        <strong>{{ inst.brandOrBank }} •••• {{ inst.last4 }}</strong>
+                        @if (inst.routingLast4) {
+                          <small class="muted"> · Routing *****{{ inst.routingLast4 }}</small>
+                        }
+                      </div>
+                      <span class="status-badge" [attr.data-status]="inst.verificationStatus">
+                        {{ inst.verificationStatus }}
+                      </span>
+                    </div>
+                    <div class="sub">Token: <code>{{ inst.externalToken }}</code></div>
+                    @if (inst.statusReason) {
+                      <div class="sub">{{ inst.statusReason }}</div>
+                    }
+                    @if (inst.verificationStatus === 'MICRO_DEPOSITS_SENT' && canManageInstruments()) {
+                      <div class="micro-bar">
+                        <span class="sub">Verify test micro-deposits (dev: 32¢ &amp; 45¢, attempts {{ inst.failedVerifyAttempts }}/3):</span>
+                        <button
+                          type="button"
+                          class="btn-approve"
+                          (click)="verifyMicroDeposits(inst.id, 32, 45)"
+                          [disabled]="busyInstrumentId() === inst.id"
+                        >
+                          Verify 32¢ &amp; 45¢
+                        </button>
+                      </div>
+                    }
+                  </article>
+                }
+              </div>
+            }
+
+            <h3 class="sub-heading" style="margin-top: 1rem;">Active Card / ACH Payment Instructions</h3>
+            @if (instructions().length === 0) {
+              <div class="empty-state">
+                <small>Fund any issued invoice below via verified Card (Auth/Capture) or Corporate ACH (CCD/CTX).</small>
+              </div>
+            } @else {
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Rail</th>
+                      <th>Amount</th>
+                      <th>Status</th>
+                      <th>External / Attempts</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (pi of instructions(); track pi.id) {
+                      <tr>
+                        <td>
+                          <code>{{ pi.rail }}</code>
+                          @if (pi.secCode) {
+                            <div class="sub">SEC: {{ pi.secCode }}</div>
+                          }
+                        </td>
+                        <td><strong>{{ pi.amountMinorUnits | money : pi.currency }}</strong></td>
+                        <td>
+                          <span class="status-badge" [attr.data-status]="pi.status">{{ pi.status }}</span>
+                          @if (pi.returnOrDeclineCode) {
+                            <div class="exc-note">{{ pi.returnOrDeclineCode }}</div>
+                          }
+                        </td>
+                        <td>
+                          <div class="sub"><code>{{ pi.externalTransactionId ?? 'pending' }}</code></div>
+                          <div class="sub">Attempts: {{ pi.attemptCount }}</div>
+                        </td>
+                        <td>
+                          @if (pi.status === 'AUTHORIZED' && isFinanceApprover()) {
+                            <button
+                              type="button"
+                              class="btn-pay"
+                              (click)="captureInstruction(pi.id)"
+                              [disabled]="busyInstructionId() === pi.id"
+                            >
+                              Capture
+                            </button>
+                          } @else {
+                            <small class="muted">{{ pi.lastDetail ?? '—' }}</small>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </div>
+
+          <form (submit)="onRegisterInstrument($event)" novalidate class="instrument-form">
+            <h3 class="sub-heading">Register Tokenized Instrument</h3>
+            <label class="field">
+              <span>Instrument Type</span>
+              <select [formField]="instrumentForm.instrumentType">
+                <option value="CARD">CARD (pm_cc_*)</option>
+                <option value="BANK_ACH">BANK_ACH (ba_tok_* · CCD/CTX)</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Vault Token (Never Raw PAN)</span>
+              <input type="text" [formField]="instrumentForm.externalToken" placeholder="pm_cc_9f8e7d6c or ba_tok_778899aa" />
+            </label>
+
+            <label class="field">
+              <span>Brand or Bank Name</span>
+              <input type="text" [formField]="instrumentForm.brandOrBank" placeholder="VISA or Silicon Valley Commercial" />
+            </label>
+
+            <div class="row-2">
+              <label class="field">
+                <span>Last 4 Digits</span>
+                <input type="text" [formField]="instrumentForm.last4" placeholder="4242" />
+              </label>
+
+              @if (instrumentTypeValue() === 'BANK_ACH') {
+                <label class="field">
+                  <span>9-Digit ABA Routing</span>
+                  <input type="text" [formField]="instrumentForm.routingNumber9Digits" placeholder="021000021" />
+                </label>
+              } @else {
+                <label class="field">
+                  <span>Exp Month / Year</span>
+                  <div class="row-2">
+                    <input type="text" [formField]="instrumentForm.expMonth" placeholder="12" />
+                    <input type="text" [formField]="instrumentForm.expYear" placeholder="2029" />
+                  </div>
+                </label>
+              }
+            </div>
+
+            @if (instrumentTypeValue() === 'BANK_ACH') {
+              <label class="checkbox-field">
+                <input type="checkbox" [formField]="instrumentForm.instantVerified" />
+                <span>Instant Open-Banking Verified (uncheck to test Micro-Deposits)</span>
+              </label>
+            }
+
+            <button
+              type="submit"
+              class="btn-approve"
+              [disabled]="savingInstrument() || !canManageInstruments() || !hasTenant()"
+            >
+              {{ savingInstrument() ? 'Registering...' : 'Register Vault Instrument' }}
+            </button>
+          </form>
+        </div>
+      </section>
+
       <section class="card" aria-labelledby="invoices-heading">
         <div class="card-header">
           <h2 id="invoices-heading">Separated Client Invoices (BR-08)</h2>
@@ -202,10 +393,35 @@ import { TenancyApiService } from '../../core/services/tenancy-api.service';
                       {{ inv.invoiceType }}
                     </span>
                     <strong class="inv-num">{{ inv.invoiceNumber }}</strong>
+                    <span class="status-badge" [attr.data-status]="inv.status" style="margin-left: 0.45rem;">
+                      {{ inv.status }}
+                    </span>
                   </div>
-                  <strong class="inv-total">
-                    {{ inv.totalAmountMinorUnits | money : inv.currency }}
-                  </strong>
+                  <div class="actions-cell">
+                    @if (inv.status === 'ISSUED' && canManageInstruments() && verifiedCardInstrument()) {
+                      <button
+                        type="button"
+                        class="btn-pay"
+                        (click)="fundInvoice(inv, 'CREDIT_CARD_API')"
+                        [disabled]="busyInstructionId() === inv.invoiceId"
+                      >
+                        Auth Card
+                      </button>
+                    }
+                    @if (inv.status === 'ISSUED' && canManageInstruments() && verifiedAchInstrument()) {
+                      <button
+                        type="button"
+                        class="btn-approve"
+                        (click)="fundInvoice(inv, 'ACH_API')"
+                        [disabled]="busyInstructionId() === inv.invoiceId"
+                      >
+                        Pay ACH (CCD)
+                      </button>
+                    }
+                    <strong class="inv-total">
+                      {{ inv.totalAmountMinorUnits | money : inv.currency }}
+                    </strong>
+                  </div>
                 </div>
                 <ul class="line-items">
                   @for (li of inv.lineItems; track li.lineItemId) {
@@ -532,6 +748,121 @@ import { TenancyApiService } from '../../core/services/tenancy-api.service';
       color: #64748b;
       font-size: 0.74rem;
     }
+
+    .rail-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 1.15rem;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .rail-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .sub-heading {
+      margin: 0 0 0.65rem;
+      font-size: 0.88rem;
+      color: #1e293b;
+    }
+
+    .instrument-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .instrument-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 0.75rem;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .instrument-top,
+    .micro-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .instrument-form {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 0.9rem;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      font-size: 0.78rem;
+    }
+
+    .field span {
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .field input,
+    .field select {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 0.42rem 0.55rem;
+      font-size: 0.82rem;
+      font-family: inherit;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+
+    .checkbox-field {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.78rem;
+      color: #334155;
+    }
+
+    .status-badge[data-status='VERIFIED'],
+    .status-badge[data-status='CAPTURED'],
+    .status-badge[data-status='SETTLED_PROVISIONAL'],
+    .status-badge[data-status='PAID'] {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .status-badge[data-status='MICRO_DEPOSITS_SENT'],
+    .status-badge[data-status='ACCEPTED_BY_ODFI'],
+    .status-badge[data-status='AUTHORIZED'],
+    .status-badge[data-status='AWAITING_GATEWAY_CONFIRMATION'] {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .status-badge[data-status='VERIFICATION_LOCKED'],
+    .status-badge[data-status='DEBIT_FILTER_BLOCKED'],
+    .status-badge[data-status='INVALIDATED'],
+    .status-badge[data-status='RETURNED'],
+    .status-badge[data-status='DISPUTED'],
+    .status-badge[data-status='DECLINED'] {
+      background: #fee2e2;
+      color: #991b1b;
+    }
   `,
 })
 export class RenewalsPageComponent {
@@ -542,18 +873,58 @@ export class RenewalsPageComponent {
 
   readonly renewals = signal<RenewalOrderDto[]>([]);
   readonly invoices = signal<InvoiceDto[]>([]);
+  readonly instruments = signal<PaymentInstrumentDto[]>([]);
+  readonly instructions = signal<PaymentInstructionDto[]>([]);
   readonly invoiceFilter = signal<'ALL' | 'SOFTWARE' | 'RENEWAL'>('ALL');
   readonly loading = signal(false);
+  readonly savingInstrument = signal(false);
   readonly busyOrderId = signal<string | null>(null);
+  readonly busyInstrumentId = signal<string | null>(null);
+  readonly busyInstructionId = signal<string | null>(null);
   readonly errorMessage = signal<string | null>(null);
   readonly successMessage = signal<string | null>(null);
 
+  private readonly instrumentFormModel = signal<RegisterInstrumentFormModel>({
+    instrumentType: 'BANK_ACH',
+    externalToken: 'ba_tok_acme_treasury_01',
+    brandOrBank: 'Silicon Valley Commercial Bank',
+    last4: '6789',
+    routingNumber9Digits: '021000021',
+    expMonth: '12',
+    expYear: '2029',
+    instantVerified: false,
+  });
+
+  readonly instrumentForm = form(this.instrumentFormModel, (path) => {
+    required(path.instrumentType);
+    required(path.externalToken);
+    required(path.brandOrBank);
+    required(path.last4);
+  });
+
+  readonly instrumentTypeValue = computed(() => this.instrumentFormModel().instrumentType);
   readonly hasTenant = computed(() => this.session.tenantId().length > 0);
   readonly isIpManager = computed(() => this.session.role() === 'IP_MANAGER');
   readonly isFinanceApprover = computed(() => this.session.role() === 'FINANCE_APPROVER');
   readonly canViewInvoices = computed(
     () =>
       this.session.role() === 'FINANCE_APPROVER' || this.session.role() === 'COMPANY_ADMIN',
+  );
+  readonly canManageInstruments = computed(
+    () =>
+      this.session.role() === 'FINANCE_APPROVER' || this.session.role() === 'COMPANY_ADMIN',
+  );
+  readonly verifiedCardInstrument = computed(
+    () =>
+      this.instruments().find(
+        (i) => i.instrumentType === 'CARD' && i.verificationStatus === 'VERIFIED',
+      ) ?? null,
+  );
+  readonly verifiedAchInstrument = computed(
+    () =>
+      this.instruments().find(
+        (i) => i.instrumentType === 'BANK_ACH' && i.verificationStatus === 'VERIFIED',
+      ) ?? null,
   );
 
   constructor() {
@@ -566,14 +937,26 @@ export class RenewalsPageComponent {
     if (!this.hasTenant()) {
       this.renewals.set([]);
       this.invoices.set([]);
+      this.instruments.set([]);
+      this.instructions.set([]);
       return;
     }
 
     this.loading.set(true);
     this.errorMessage.set(null);
     try {
-      const orders = await firstValueFrom(this.paymentsApi.listRenewals());
+      const [orders, inst, instr] = await Promise.all([
+        firstValueFrom(this.paymentsApi.listRenewals()),
+        typeof this.paymentsApi.listPaymentInstruments === 'function'
+          ? firstValueFrom(this.paymentsApi.listPaymentInstruments())
+          : Promise.resolve<PaymentInstrumentDto[]>([]),
+        typeof this.paymentsApi.listPaymentInstructions === 'function'
+          ? firstValueFrom(this.paymentsApi.listPaymentInstructions())
+          : Promise.resolve<PaymentInstructionDto[]>([]),
+      ]);
       this.renewals.set(orders);
+      this.instruments.set(inst);
+      this.instructions.set(instr);
 
       if (this.canViewInvoices()) {
         await this.loadInvoices();
@@ -584,6 +967,110 @@ export class RenewalsPageComponent {
       this.errorMessage.set(this.extractError(err, 'Failed to load renewals.'));
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  async onRegisterInstrument(event: Event): Promise<void> {
+    event.preventDefault();
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+
+    await submit(this.instrumentForm, async () => {
+      const v = this.instrumentFormModel();
+      this.savingInstrument.set(true);
+      try {
+        const created = await firstValueFrom(
+          this.paymentsApi.registerPaymentInstrument({
+            instrumentType: v.instrumentType,
+            externalToken: v.externalToken.trim(),
+            brandOrBank: v.brandOrBank.trim(),
+            last4: v.last4.trim(),
+            routingNumber9Digits: v.instrumentType === 'BANK_ACH' ? v.routingNumber9Digits.trim() : null,
+            expMonth: v.instrumentType === 'CARD' ? Number(v.expMonth) : null,
+            expYear: v.instrumentType === 'CARD' ? Number(v.expYear) : null,
+            instantVerified: v.instrumentType === 'CARD' ? true : v.instantVerified,
+            isDefault: true,
+          }),
+        );
+        this.successMessage.set(
+          `Registered ${created.instrumentType} instrument •••• ${created.last4} (${created.verificationStatus}).`,
+        );
+        await this.refreshAll();
+      } catch (err) {
+        this.errorMessage.set(this.extractError(err, 'Failed to register payment instrument.'));
+      } finally {
+        this.savingInstrument.set(false);
+      }
+    });
+  }
+
+  async verifyMicroDeposits(instrumentId: string, a: number, b: number): Promise<void> {
+    this.busyInstrumentId.set(instrumentId);
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+    try {
+      const res = await firstValueFrom(this.paymentsApi.verifyMicroDeposits(instrumentId, a, b));
+      this.successMessage.set(
+        res.verified
+          ? 'Bank account micro-deposits verified (VERIFIED).'
+          : `Micro-deposit mismatch (${res.verificationStatus}).`,
+      );
+      await this.refreshAll();
+    } catch (err) {
+      this.errorMessage.set(this.extractError(err, 'Failed to verify micro-deposits.'));
+    } finally {
+      this.busyInstrumentId.set(null);
+    }
+  }
+
+  async fundInvoice(invoice: InvoiceDto, rail: PaymentRail): Promise<void> {
+    const inst =
+      rail === 'CREDIT_CARD_API' ? this.verifiedCardInstrument() : this.verifiedAchInstrument();
+    if (!inst) {
+      return;
+    }
+
+    this.busyInstructionId.set(invoice.invoiceId);
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+    try {
+      const created = await firstValueFrom(
+        this.paymentsApi.createPaymentInstruction({
+          rail,
+          instrumentId: inst.id,
+          renewalOrderId: null,
+          invoiceId: invoice.invoiceId,
+          invoiceKind: invoice.invoiceType,
+          secCode: rail === 'ACH_API' ? 'CCD' : null,
+          amountMinorUnits: invoice.totalAmountMinorUnits,
+          currency: invoice.currency,
+          direction: 'INBOUND_COLLECTION',
+          autoCapture: false,
+        }),
+      );
+      this.successMessage.set(`Submitted ${rail} payment instruction (${created.status}).`);
+      await this.refreshAll();
+    } catch (err) {
+      this.errorMessage.set(this.extractError(err, 'Failed to initiate payment instruction.'));
+    } finally {
+      this.busyInstructionId.set(null);
+    }
+  }
+
+  async captureInstruction(instructionId: string): Promise<void> {
+    this.busyInstructionId.set(instructionId);
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+    try {
+      const updated = await firstValueFrom(
+        this.paymentsApi.capturePaymentInstruction(instructionId),
+      );
+      this.successMessage.set(`Captured card instruction (${updated.status}).`);
+      await this.refreshAll();
+    } catch (err) {
+      this.errorMessage.set(this.extractError(err, 'Failed to capture card authorization.'));
+    } finally {
+      this.busyInstructionId.set(null);
     }
   }
 

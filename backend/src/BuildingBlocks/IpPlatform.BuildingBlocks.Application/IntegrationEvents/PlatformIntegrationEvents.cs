@@ -57,3 +57,21 @@ public sealed record PaymentExceptionRaisedIntegrationEvent(
     string Summary,
     string Detail,
     DateTimeOffset OccurredAtUtc) : IIntegrationEvent;
+
+public sealed record CheckPaymentRailStatusIntegrationEvent(
+    Guid EventId,
+    Guid TenantId,
+    Guid PaymentInstructionId,
+    string Rail,
+    string IdempotencyKey,
+    DateTimeOffset OccurredAtUtc) : IIntegrationEvent;
+
+public sealed record InvoiceFundedIntegrationEvent(
+    Guid EventId,
+    Guid TenantId,
+    Guid InvoiceId,
+    string InvoiceKind,
+    Guid PaymentInstructionId,
+    long PaidAmountMinorUnits,
+    string Currency,
+    DateTimeOffset OccurredAtUtc) : IIntegrationEvent;

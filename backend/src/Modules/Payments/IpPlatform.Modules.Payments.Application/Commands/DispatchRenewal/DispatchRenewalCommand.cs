@@ -86,7 +86,7 @@ public sealed class DispatchRenewalCommandHandler(
                 "PAYMENT_TIMEOUT",
                 ex.Message);
         }
-        catch (HttpRequestException ex)
+        catch (IOException ex)
         {
             submission = new PtoSubmissionResult(
                 order.Id,

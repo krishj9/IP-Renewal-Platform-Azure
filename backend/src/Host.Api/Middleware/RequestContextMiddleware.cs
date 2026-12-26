@@ -36,7 +36,8 @@ public sealed class RequestContextMiddleware(RequestDelegate next)
 
         httpContext.Response.Headers[CorrelationIdHeader] = correlationId;
 
-        if (!httpContext.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
+        if (!httpContext.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase) ||
+            httpContext.Request.Path.StartsWithSegments("/api/v1/webhooks", StringComparison.OrdinalIgnoreCase))
         {
             requestContext.Populate(null, "system", Roles.System, correlationId);
             await next(httpContext);

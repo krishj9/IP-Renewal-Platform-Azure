@@ -1,6 +1,6 @@
-# 02 — API & Domain Cookbook (`BR-01` – `BR-09`)
+# 02 — API & Domain Cookbook (`BR-01` – `BR-09` + Slice 5 Payment Rails)
 
-Copy-paste `curl` recipes, sample JSON payloads, domain rules, and Mock PTO failure-mode triggers matching the exact Minimal API endpoints in `backend/src/Host.Api/Endpoints/`.
+Copy-paste `curl` recipes, sample JSON payloads, domain rules, Mock PTO failure-mode triggers, and Slice 5 Card/ACH REST + HMAC-SHA256 webhook examples matching the exact Minimal API endpoints in `backend/src/Host.Api/Endpoints/`.
 
 ---
 
@@ -10,9 +10,10 @@ Every `/api/v1/*` request passes through `RequestContextMiddleware` (`backend/sr
 
 | Header | Format | Required On | Notes |
 | :--- | :--- | :--- | :--- |
-| `X-Actor-Id` | Non-empty string (e.g., `ip-mgr-1`) | All `/api/*` routes | Recorded in `ops.audit_entries.actor_id` |
-| `X-Role` | `SYSTEM`, `COMPANY_ADMIN`, `IP_MANAGER`, `FINANCE_APPROVER`, `PLATFORM_OPS` (or alias `OPS_ADMIN`) | All `/api/*` routes | `OPS_ADMIN` is normalized to `PLATFORM_OPS` |
-| `X-Tenant-Id` | Non-empty UUID | All tenant-scoped routes (everything except `POST /api/v1/tenants` and `/api/v1/mocks/pto/*`) | Enforced by handlers, explicit repository `Where`, and EF Core `HasQueryFilter` |
+| `X-Actor-Id` | Non-empty string (e.g., `ip-mgr-1`) | All `/api/*` routes except `/api/v1/webhooks/*` | Recorded in `ops.audit_entries.actor_id` |
+| `X-Role` | `SYSTEM`, `COMPANY_ADMIN`, `IP_MANAGER`, `FINANCE_APPROVER`, `PLATFORM_OPS` (or alias `OPS_ADMIN`) | All `/api/*` routes except `/api/v1/webhooks/*` | `OPS_ADMIN` is normalized to `PLATFORM_OPS` |
+| `X-Tenant-Id` | Non-empty UUID | All tenant-scoped routes (everything except `POST /api/v1/tenants`, `/api/v1/mocks/*`, and `/api/v1/webhooks/*`) | Enforced by handlers, explicit repository `Where`, and EF Core `HasQueryFilter` |
+| `X-Gateway-Timestamp` & `X-Gateway-Signature` | Unix epoch seconds & `v1=<64-hex>` HMAC-SHA256 | `POST /api/v1/webhooks/payments/{provider}` | Verified in constant time (`±300s` replay window) by `HmacSha256WebhookVerifier` |
 | `X-Correlation-Id` | Optional string | Optional | Auto-generated UUIDv7 if omitted; echoed on response |
 
 All domain and validation errors are serialized by `ExceptionHandlingMiddleware` as RFC 7807 `application/problem+json` with a machine-readable `code` extension:
@@ -379,4 +380,122 @@ curl -s -X POST "$API/api/v1/ops/exceptions/$TICKET_ID/resolve" \
     "action": "CONTROLLED_RETRY",
     "notes": "Gateway recovered; dispatching controlled retry with incremented IdempotencyKey."
   }' | jq .
+```
+
+---
+
+## 5. Slice 5 Cookbook: Tokenized Credit Card, Corporate ACH (`CCD`/`CTX`) & HMAC-SHA256 Webhooks (`PaymentRailEndpoints.cs`)
+
+### Recipe 7: Register Tokenized Card & ACH Bank Instruments (PCI-DSS SAQ-A)
+
+Raw 13–19 digit card numbers are rejected with `400 RAW_PAN_FORBIDDEN`; ACH routing numbers are validated with the 9-digit ABA mod-10 checksum and stored only as `routingLast4`.
+
+```bash
+# Register a tokenized Credit Card (pm_cc_*)
+curl -s -X POST "$API/api/v1/payment-instruments" \
+  -H "Content-Type: application/json" \
+  -H "X-Tenant-Id: $TENANT_ID" \
+  -H "X-Actor-Id: fin-1" \
+  -H "X-Role: FINANCE_APPROVER" \
+  -d '{
+    "instrumentType": "CARD",
+    "externalToken": "pm_cc_acme_corp_visa01",
+    "brandOrBank": "VISA",
+    "last4": "4242",
+    "expMonth": 12,
+    "expYear": 2029,
+    "instantVerified": true,
+    "isDefault": true
+  }' | jq .
+
+# Register a Corporate ACH Bank account requiring micro-deposit verification (default dev deposits: 32c & 45c)
+curl -s -X POST "$API/api/v1/payment-instruments" \
+  -H "Content-Type: application/json" \
+  -H "X-Tenant-Id: $TENANT_ID" \
+  -H "X-Actor-Id: fin-1" \
+  -H "X-Role: FINANCE_APPROVER" \
+  -d '{
+    "instrumentType": "BANK_ACH",
+    "externalToken": "ba_tok_acme_treasury01",
+    "brandOrBank": "Silicon Valley Commercial",
+    "last4": "6789",
+    "routingNumber9Digits": "021000021",
+    "instantVerified": false,
+    "isDefault": true
+  }' | jq .
+
+export ACH_INSTRUMENT_ID="<paste-bank-instrument-id>"
+
+# Verify the two sub-$1.00 micro-deposits (order-independent; 3 failed attempts lock permanently)
+curl -s -X POST "$API/api/v1/payment-instruments/$ACH_INSTRUMENT_ID/verify-microdeposits" \
+  -H "Content-Type: application/json" \
+  -H "X-Tenant-Id: $TENANT_ID" \
+  -H "X-Actor-Id: fin-1" \
+  -H "X-Role: FINANCE_APPROVER" \
+  -d '{"amountAMinorUnits": 45, "amountBMinorUnits": 32}' | jq .
+```
+
+### Recipe 8: Execute Card Auth/Capture & Corporate ACH (`CCD`/`CTX`) Funding
+
+```bash
+export INVOICE_ID="<paste-invoice-id>"
+
+# 1. Initiate a B2B Corporate ACH (CCD) transfer (consumer PPD/WEB rejected with 400)
+#    Golden Rule #2: transitions to ACCEPTED_BY_ODFI (never FINALIZED on submission)
+curl -s -X POST "$API/api/v1/payments/instructions" \
+  -H "Content-Type: application/json" \
+  -H "X-Tenant-Id: $TENANT_ID" \
+  -H "X-Actor-Id: fin-1" \
+  -H "X-Role: FINANCE_APPROVER" \
+  -d "{
+    \"rail\": \"ACH_API\",
+    \"instrumentId\": \"$ACH_INSTRUMENT_ID\",
+    \"invoiceId\": \"$INVOICE_ID\",
+    \"invoiceKind\": \"SOFTWARE\",
+    \"secCode\": \"CCD\",
+    \"amountMinorUnits\": 50000,
+    \"currency\": \"USD\",
+    \"direction\": \"INBOUND_COLLECTION\",
+    \"autoCapture\": false
+  }" | jq .
+
+# 2. For Credit Card (autoCapture: false -> AUTHORIZED), explicitly capture the hold:
+export CARD_INSTRUCTION_ID="<paste-card-instruction-id>"
+curl -s -X POST "$API/api/v1/payments/instructions/$CARD_INSTRUCTION_ID/capture" \
+  -H "X-Tenant-Id: $TENANT_ID" \
+  -H "X-Actor-Id: fin-1" \
+  -H "X-Role: FINANCE_APPROVER" | jq .
+```
+
+### Recipe 9: Send a Real HMAC-SHA256 Signed Webhook (`±300s` Replay Window)
+
+Public endpoint `/api/v1/webhooks/payments/{provider}` verifies `HMACSHA256(secret, "{timestamp}.{rawBody}")` using constant-time comparison and deduplicates `event_id` in `payments.inbound_webhook_events`:
+
+```bash
+export EXT_TX_ID="<paste-externalTransactionId>"
+export SECRET="ip-platform-dev-webhook-hmac-secret-v1"
+export TS="$(date +%s)"
+export BODY="{\"event_id\":\"evt_ach_$(date +%s)\",\"event_type\":\"ach.transfer.returned\",\"external_transaction_id\":\"$EXT_TX_ID\",\"return_or_dispute_code\":\"R29\",\"detail\":\"Corporate Customer Advises Not Authorized\"}"
+export SIG="v1=$(printf '%s.%s' "$TS" "$BODY" | openssl dgst -sha256 -hmac "$SECRET" | awk '{print $NF}')"
+
+curl -s -X POST "$API/api/v1/webhooks/payments/ach" \
+  -H "Content-Type: application/json" \
+  -H "X-Gateway-Timestamp: $TS" \
+  -H "X-Gateway-Signature: $SIG" \
+  -d "$BODY" | jq .
+```
+
+### Recipe 10: Toggle Mock Card / ACH Rail Failure Modes (`PLATFORM_OPS`)
+
+Supported modes:
+- `CREDIT_CARD_API`: `SUCCESS`, `SOFT_DECLINE`, `HARD_DECLINE`, `TIMEOUT`, `CHARGEBACK`
+- `ACH_API`: `SUCCESS_T1`, `TIMEOUT`, `RETURN_R01`, `RETURN_R02`, `RETURN_R29`, `NOC_C01`
+
+```bash
+# Switch CREDIT_CARD_API to TIMEOUT (Golden Rule #3: holds in AWAITING_GATEWAY_CONFIRMATION + read-only inquiry)
+curl -s -X POST "$API/api/v1/mocks/rails/CREDIT_CARD_API/mode" \
+  -H "Content-Type: application/json" \
+  -H "X-Actor-Id: ops-1" \
+  -H "X-Role: PLATFORM_OPS" \
+  -d '{"mode": "TIMEOUT"}' | jq .
 ```

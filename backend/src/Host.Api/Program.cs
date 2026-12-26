@@ -17,6 +17,7 @@ using IpPlatform.Modules.Payments.Infrastructure.Messaging;
 using IpPlatform.Modules.Payments.Infrastructure.Persistence;
 using IpPlatform.Modules.Tenancy.Application;
 using IpPlatform.Modules.Tenancy.Infrastructure;
+using IpPlatform.Modules.Tenancy.Infrastructure.Messaging;
 using IpPlatform.Modules.Tenancy.Infrastructure.Persistence;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
@@ -55,7 +56,9 @@ builder.Services.AddMassTransit(x =>
     x.AddConsumer<RenewalApprovedConsumer>()
         .Endpoint(e => e.Name = "renewals-dispatch");
     x.AddConsumer<CheckPtoStatusConsumer>();
+    x.AddConsumer<CheckPaymentRailStatusConsumer>();
     x.AddConsumer<RenewalConfirmedConsumer>();
+    x.AddConsumer<InvoiceFundedConsumer>();
 
     x.UsingRabbitMq((context, cfg) =>
     {
@@ -127,6 +130,7 @@ app.MapHealthEndpoints();
 app.MapTenancyEndpoints();
 app.MapDocketingEndpoints();
 app.MapPaymentsEndpoints();
+app.MapPaymentRailEndpoints();
 
 app.Run();
 
