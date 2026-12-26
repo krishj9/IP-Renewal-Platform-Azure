@@ -10,6 +10,24 @@ Built as a **Modular Monolith** targeting **Microsoft Azure / AKS**, the backend
 
 ---
 
+### Documentation & Interactive Architecture Portal
+
+Explore the platform visually or jump straight into copy-paste recipes and runbooks:
+
+- **[Interactive Animated Architecture Portal (`docs/interactive/index.html`)](docs/interactive/index.html)** — Self-contained, offline HTML/SVG/JS portal featuring:
+  - Animated 9-step End-to-End Request Flow (`Play` / `Pause` / `Step` controls with live C# file & SQL table inspector)
+  - Interactive Payment State Machine Simulator (`Happy Path`, `API Timeout`, `Bulk Partial Fail`, `Agent Fee Variance`, `Let Lapse`)
+  - Concentric Clean Architecture Ring & 4 Bounded Context Explorer (`NetArchTest` rules + schema map)
+  - Live **Local Docker Compose ↔ Azure / AKS** Architecture Parity Switch & instant global search filter
+- **Deep-Dive Engineering Guides (`docs/guides/`)**:
+  1. **[01 — Developer Quickstart Guide](docs/guides/01-developer-quickstart.md)** — Local Docker Compose setup, EF Core 11 migrations, Angular 22 dev role-switcher walkthrough, and running the 92-test suite.
+  2. **[02 — API & Domain Cookbook (`BR-01`–`BR-09`)](docs/guides/02-api-and-domain-cookbook.md)** — Copy-paste `curl` examples, sample JSON payloads, fee schedule table, and triggering all 3 Mock PTO `simulate_mode` failure modes.
+  3. **[03 — Azure / AKS Deployment Runbook](docs/guides/03-azure-aks-deployment-runbook.md)** — Private Link VNet topology, Terraform resource reference, Helm + Key Vault CSI + Workload Identity, KEDA autoscaling on `renewals-dispatch`, and GitHub Actions OIDC CI/CD.
+- **Specification & Slice Plans**:
+  - [Domain Primer & Plain-English BRD](docs/ip_platform_domain_primer_and_brd.md) · [MVP Solution Architecture Document (SAD)](docs/ip_platform_mvp_sad.md) · [Vertical-Slice Delivery Plans (`docs/plans/`)](docs/plans/)
+
+---
+
 ### Running Locally
 
 #### Prerequisites

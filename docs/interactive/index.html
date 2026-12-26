@@ -1,0 +1,2000 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IP &amp; Trademark Management MVP — Interactive Architecture &amp; Codebase Portal</title>
+  <style>
+    :root,
+    [data-theme="dark"] {
+      --bg: #070d19;
+      --bg-elev: #0f172a;
+      --card: #111c33;
+      --card-hover: #162442;
+      --border: #1e2f52;
+      --border-strong: #2d477a;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.24);
+      --emerald: #10b981;
+      --emerald-glow: rgba(16, 185, 129, 0.22);
+      --amber: #f59e0b;
+      --amber-glow: rgba(245, 158, 11, 0.22);
+      --rose: #f43f5e;
+      --rose-glow: rgba(244, 63, 94, 0.24);
+      --violet: #a78bfa;
+      --violet-glow: rgba(167, 139, 250, 0.24);
+      --code-bg: #091020;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+    }
+
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --bg-elev: #ffffff;
+      --card: #ffffff;
+      --card-hover: #f8fafc;
+      --border: #cbd5e1;
+      --border-strong: #94a3b8;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #64748b;
+      --accent: #0284c7;
+      --accent-glow: rgba(2, 132, 199, 0.16);
+      --emerald: #059669;
+      --emerald-glow: rgba(5, 150, 105, 0.16);
+      --amber: #d97706;
+      --amber-glow: rgba(217, 119, 6, 0.16);
+      --rose: #e11d48;
+      --rose-glow: rgba(225, 29, 72, 0.16);
+      --violet: #7c3aed;
+      --violet-glow: rgba(124, 58, 237, 0.16);
+      --code-bg: #f8fafc;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      font-size: 14px;
+    }
+
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* Layout */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--bg-elev);
+      border-right: 1px solid var(--border);
+      padding: 1.25rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      z-index: 30;
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      padding-bottom: 0.85rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--violet));
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px var(--accent-glow);
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 0.95rem;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .search-box {
+      position: relative;
+    }
+
+    .search-box input {
+      width: 100%;
+      background: var(--code-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.52rem 2rem 0.52rem 0.75rem;
+      font-size: 0.82rem;
+      outline: none;
+      transition: border-color 0.18s, box-shadow 0.18s;
+    }
+
+    .search-box input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .search-kbd {
+      position: absolute;
+      right: 0.5rem;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.05rem 0.35rem;
+      pointer-events: none;
+    }
+
+    .search-results-count {
+      font-size: 0.72rem;
+      color: var(--accent);
+      margin-top: 0.3rem;
+      min-height: 1rem;
+    }
+
+    .nav-group-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      font-weight: 700;
+      margin: 0.35rem 0 0.2rem 0.4rem;
+    }
+
+    .nav-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.48rem 0.65rem;
+      border-radius: 8px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.83rem;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .nav-link:hover,
+    .nav-link.active {
+      background: var(--accent-glow);
+      color: var(--accent);
+    }
+
+    .nav-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.75;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .btn-theme,
+    .mobile-menu-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 0.38rem 0.65rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-theme:hover {
+      border-color: var(--accent);
+    }
+
+    .mobile-topbar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+      padding: 0.65rem 1rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .main-content {
+      padding: 2rem 2.25rem 4rem;
+      max-width: 1320px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2.5rem;
+    }
+
+    @media (max-width: 960px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+      .mobile-topbar {
+        display: flex;
+      }
+      .sidebar {
+        position: fixed;
+        left: 0;
+        top: 53px;
+        height: calc(100vh - 53px);
+        width: 280px;
+        transform: translateX(-105%);
+        transition: transform 0.22s ease;
+        box-shadow: var(--shadow);
+      }
+      .sidebar.open {
+        transform: translateX(0);
+      }
+      .main-content {
+        padding: 1.25rem 1rem 3rem;
+      }
+    }
+
+    /* Hero & KPI Strip */
+    .hero {
+      background: linear-gradient(135deg, var(--card), var(--bg-elev));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.75rem 2rem;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-glow);
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      margin-bottom: 0.65rem;
+    }
+
+    .hero h1 {
+      margin: 0 0 0.5rem;
+      font-size: 1.85rem;
+      letter-spacing: -0.02em;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--text-muted);
+      max-width: 880px;
+      font-size: 0.95rem;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 0.85rem;
+      margin-top: 1.35rem;
+    }
+
+    .kpi-card {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.8rem 1rem;
+    }
+
+    .kpi-val {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-lbl {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Section Cards */
+    .doc-section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.65rem 1.85rem;
+      box-shadow: var(--shadow);
+      scroll-margin-top: 1.5rem;
+    }
+
+    .doc-section.hidden-by-search {
+      display: none;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-tag {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--emerald);
+    }
+
+    .section-head h2 {
+      margin: 0.15rem 0 0.25rem;
+      font-size: 1.32rem;
+    }
+
+    .section-head p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      max-width: 720px;
+    }
+
+    /* Controls */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .btn {
+      background: var(--bg-elev);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.45rem 0.85rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      color: #06121f;
+      border-color: var(--accent);
+    }
+
+    .btn.primary:hover {
+      filter: brightness(1.08);
+      color: #06121f;
+    }
+
+    .btn.active-scenario {
+      background: var(--accent-glow);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* SVG Diagram Canvas */
+    .svg-stage {
+      width: 100%;
+      overflow-x: auto;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.9rem;
+    }
+
+    .svg-stage svg {
+      display: block;
+      width: 100%;
+      min-width: 820px;
+      height: auto;
+    }
+
+    @keyframes dashFlow {
+      to {
+        stroke-dashoffset: -28;
+      }
+    }
+
+    @keyframes nodePulse {
+      0%, 100% {
+        filter: drop-shadow(0 0 4px var(--accent));
+      }
+      50% {
+        filter: drop-shadow(0 0 14px var(--accent));
+      }
+    }
+
+    .flow-edge {
+      stroke: var(--border-strong);
+      stroke-width: 2.2;
+      fill: none;
+      transition: stroke 0.25s, stroke-width 0.25s;
+    }
+
+    .flow-edge.done {
+      stroke: var(--emerald);
+      stroke-width: 2.6;
+    }
+
+    .flow-edge.active {
+      stroke: var(--accent);
+      stroke-width: 3.2;
+      stroke-dasharray: 8 6;
+      animation: dashFlow 0.75s linear infinite;
+    }
+
+    .flow-edge.error-edge {
+      stroke: var(--rose);
+      stroke-width: 3.2;
+      stroke-dasharray: 8 6;
+      animation: dashFlow 0.75s linear infinite;
+    }
+
+    .flow-node {
+      cursor: pointer;
+      transition: transform 0.18s ease;
+    }
+
+    .flow-node rect {
+      fill: var(--card);
+      stroke: var(--border-strong);
+      stroke-width: 1.8;
+      transition: fill 0.22s, stroke 0.22s, stroke-width 0.22s;
+    }
+
+    .flow-node.visited rect {
+      stroke: var(--emerald);
+    }
+
+    .flow-node.current rect {
+      stroke: var(--accent);
+      stroke-width: 3;
+      fill: var(--card-hover);
+    }
+
+    .flow-node.current {
+      animation: nodePulse 1.6s ease-in-out infinite;
+    }
+
+    .flow-node.exception-state rect {
+      stroke: var(--rose);
+      stroke-width: 3;
+    }
+
+    .flow-node.awaiting-state rect {
+      stroke: var(--amber);
+      stroke-width: 3;
+    }
+
+    .svg-title {
+      fill: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .svg-sub {
+      fill: var(--text-muted);
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .svg-badge {
+      fill: var(--accent);
+      font-size: 10.5px;
+      font-weight: 800;
+    }
+
+    /* Step Inspector */
+    .inspector-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    @media (max-width: 820px) {
+      .inspector-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .inspector-card {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.15rem;
+    }
+
+    .inspector-card h3 {
+      margin: 0 0 0.45rem;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .step-pill {
+      background: var(--accent-glow);
+      color: var(--accent);
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+    }
+
+    .meta-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      margin-top: 0.65rem;
+      font-size: 0.82rem;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      align-items: baseline;
+    }
+
+    .meta-key {
+      color: var(--text-dim);
+      font-weight: 700;
+      min-width: 115px;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+    }
+
+    .chip {
+      display: inline-block;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.15rem 0.5rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem;
+      color: var(--accent);
+    }
+
+    .chip.sql {
+      color: var(--emerald);
+      border-color: rgba(16, 185, 129, 0.38);
+    }
+
+    .chip.rule {
+      color: var(--amber);
+      border-color: rgba(245, 158, 11, 0.38);
+    }
+
+    .chip.err {
+      color: var(--rose);
+      border-color: rgba(244, 63, 94, 0.38);
+    }
+
+    pre.code-block {
+      margin: 0.5rem 0 0;
+      padding: 0.8rem 0.95rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.77rem;
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* Clean Arch & Bounded Context Explorer */
+    .arch-explorer {
+      display: grid;
+      grid-template-columns: 360px minmax(0, 1fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .arch-explorer {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .rings-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      text-align: center;
+    }
+
+    .rings-box svg {
+      width: 100%;
+      max-width: 320px;
+      height: auto;
+      margin: 0 auto;
+      display: block;
+    }
+
+    .arch-ring {
+      cursor: pointer;
+      transition: opacity 0.18s, stroke-width 0.18s;
+    }
+
+    .arch-ring:hover {
+      opacity: 0.92;
+    }
+
+    .bc-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .bc-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.8rem;
+      margin-top: 0.8rem;
+    }
+
+    @media (max-width: 700px) {
+      .bc-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .mini-panel {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.8rem 0.95rem;
+    }
+
+    .mini-panel h4 {
+      margin: 0 0 0.45rem;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .clean-list {
+      margin: 0;
+      padding-left: 1.1rem;
+      font-size: 0.81rem;
+      color: var(--text);
+    }
+
+    .clean-list li {
+      margin-bottom: 0.25rem;
+    }
+
+    /* Local vs Azure Toggle */
+    .env-toggle-wrap {
+      display: inline-flex;
+      align-items: center;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.25rem;
+      gap: 0.25rem;
+    }
+
+    .env-pill-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 0.42rem 0.95rem;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+
+    .env-pill-btn.active.local-mode {
+      background: var(--emerald);
+      color: #04130d;
+    }
+
+    .env-pill-btn.active.aks-mode {
+      background: var(--accent);
+      color: #04121f;
+    }
+
+    .parity-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
+      gap: 0.95rem;
+      margin-top: 1rem;
+    }
+
+    .parity-card {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.1rem;
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .parity-card.morphing {
+      transform: translateY(-3px) scale(1.01);
+      border-color: var(--accent);
+      box-shadow: 0 8px 22px var(--accent-glow);
+    }
+
+    .parity-concern {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-dim);
+    }
+
+    .parity-service {
+      font-size: 1rem;
+      font-weight: 800;
+      margin: 0.2rem 0 0.4rem;
+      color: var(--text);
+    }
+
+    .parity-detail {
+      font-size: 0.81rem;
+      color: var(--text-muted);
+      margin: 0 0 0.6rem;
+    }
+
+    /* Reference Tables */
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table.ref-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.81rem;
+      background: var(--code-bg);
+    }
+
+    .ref-table th,
+    .ref-table td {
+      text-align: left;
+      padding: 0.6rem 0.8rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    .ref-table th {
+      background: var(--bg-elev);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .ref-table tr.hidden-row {
+      display: none;
+    }
+
+    .method-badge {
+      display: inline-block;
+      padding: 0.1rem 0.45rem;
+      border-radius: 4px;
+      font-weight: 800;
+      font-size: 0.7rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .method-GET {
+      background: var(--emerald-glow);
+      color: var(--emerald);
+    }
+
+    .method-POST {
+      background: var(--accent-glow);
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <header class="mobile-topbar">
+    <strong>IP Renewal Platform Docs</strong>
+    <div style="display:flex;gap:0.5rem;">
+      <button type="button" class="btn-theme" id="mobileThemeBtn">Theme</button>
+      <button type="button" class="mobile-menu-btn" id="mobileMenuBtn">Menu</button>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-box">
+        <div class="brand-icon">IP</div>
+        <div>
+          <div class="brand-title">IP Renewal Platform</div>
+          <div class="brand-sub">.NET 11 &middot; Angular 22 &middot; AKS</div>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <input
+          type="search"
+          id="globalSearch"
+          placeholder="Filter classes, tables, endpoints..."
+          aria-label="Filter documentation"
+        />
+        <span class="search-kbd">/</span>
+        <div class="search-results-count" id="searchCount"></div>
+      </div>
+
+      <div>
+        <div class="nav-group-label">Interactive Simulators</div>
+        <ul class="nav-list">
+          <li><a class="nav-link active" href="#overview"><span class="nav-dot"></span>Executive Overview</a></li>
+          <li><a class="nav-link" href="#request-flow"><span class="nav-dot"></span>1. Animated E2E Request Flow</a></li>
+          <li><a class="nav-link" href="#state-machine"><span class="nav-dot"></span>2. Payment State Machine</a></li>
+          <li><a class="nav-link" href="#clean-arch"><span class="nav-dot"></span>3. Clean Architecture &amp; DDD</a></li>
+          <li><a class="nav-link" href="#cloud-parity"><span class="nav-dot"></span>4. Local vs. Azure / AKS</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="nav-group-label">Codebase Catalogs</div>
+        <ul class="nav-list">
+          <li><a class="nav-link" href="#api-catalog"><span class="nav-dot"></span>REST API Endpoints (17)</a></li>
+          <li><a class="nav-link" href="#schema-catalog"><span class="nav-dot"></span>PostgreSQL Schemas (16 Tables)</a></li>
+          <li><a class="nav-link" href="#frontend-catalog"><span class="nav-dot"></span>Angular 22 UI &amp; Guides</a></li>
+        </ul>
+      </div>
+
+      <div class="sidebar-footer">
+        <span>Offline Self-Contained</span>
+        <button type="button" class="btn-theme" id="themeToggleBtn">Light Mode</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <!-- OVERVIEW -->
+      <section class="hero doc-section" id="overview" data-keywords="overview brd sad modular monolith net 11 angular 22 postgresql masstransit rabbitmq azure aks subscription pass-through">
+        <div class="hero-eyebrow">Enterprise LegalTech MVP &middot; BR-01 through BR-09</div>
+        <h1>IP &amp; Trademark Management Platform — Interactive Architecture Portal</h1>
+        <p>
+          Multi-tenant Modular Monolith unifying deterministic patent &amp; trademark docketing, SHA-256 Grant &amp; Receipt PDF storage,
+          Finance-gated global renewal execution across 3 simulated Patent &amp; Trademark Offices (REST API, Bulk SFTP CSV, Local Foreign Agent),
+          3-way receipt reconciliation, and separated client invoicing.
+        </p>
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-val">4</div><div class="kpi-lbl">Bounded Contexts &amp; Schemas</div></div>
+          <div class="kpi-card"><div class="kpi-val">21</div><div class="kpi-lbl">.NET 11 Solution Projects</div></div>
+          <div class="kpi-card"><div class="kpi-val">16</div><div class="kpi-lbl">PostgreSQL 16 Tables</div></div>
+          <div class="kpi-card"><div class="kpi-val">17</div><div class="kpi-lbl">Minimal API Endpoints</div></div>
+          <div class="kpi-card"><div class="kpi-val">92</div><div class="kpi-lbl">Passing Automated Tests</div></div>
+          <div class="kpi-card"><div class="kpi-val">5</div><div class="kpi-lbl">Enforced Golden Rules</div></div>
+        </div>
+      </section>
+
+      <!-- 1. ANIMATED END-TO-END REQUEST FLOW -->
+      <section class="doc-section" id="request-flow" data-keywords="request flow animation angular 22 tenantContextInterceptor RequestContextMiddleware ApproveRenewalCommand RenewalOrder OutboxRelayWorker MassTransit MockApiPtoAdapter AzureBlobStorageService RenewalInvoice">
+        <div class="section-head">
+          <div>
+            <div class="section-tag">Interactive Diagram 01</div>
+            <h2>Animated End-to-End Request Flow</h2>
+            <p>Trace a Finance-approved renewal from Angular 22 through MediatR, PostgreSQL Transactional Outbox, MassTransit, Mock PTO execution, Blob Storage Receipt PDF, and Docket Rollover. Click any node or use Play / Step controls.</p>
+          </div>
+          <div class="controls-bar">
+            <button type="button" class="btn primary" id="flowPlayBtn">&#9654; Play</button>
+            <button type="button" class="btn" id="flowPrevBtn">&larr; Prev</button>
+            <button type="button" class="btn" id="flowNextBtn">Next &rarr;</button>
+            <button type="button" class="btn" id="flowResetBtn">Reset</button>
+          </div>
+        </div>
+
+        <div class="svg-stage">
+          <svg viewBox="0 0 980 290" role="img" aria-label="End-to-End Renewal Execution Flow">
+            <defs>
+              <marker id="arrowHead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+              </marker>
+            </defs>
+
+            <!-- Edges -->
+            <path id="fedge-0" class="flow-edge" d="M 185 62 L 228 62" marker-end="url(#arrowHead)" />
+            <path id="fedge-1" class="flow-edge" d="M 402 62 L 445 62" marker-end="url(#arrowHead)" />
+            <path id="fedge-2" class="flow-edge" d="M 619 62 L 662 62" marker-end="url(#arrowHead)" />
+            <path id="fedge-3" class="flow-edge" d="M 836 62 L 885 62 L 885 150 L 836 150" marker-end="url(#arrowHead)" />
+            <path id="fedge-4" class="flow-edge" d="M 662 150 L 619 150" marker-end="url(#arrowHead)" />
+            <path id="fedge-5" class="flow-edge" d="M 445 150 L 402 150" marker-end="url(#arrowHead)" />
+            <path id="fedge-6" class="flow-edge" d="M 228 150 L 185 150" marker-end="url(#arrowHead)" />
+            <path id="fedge-7" class="flow-edge" d="M 98 188 L 98 242 L 320 242" marker-end="url(#arrowHead)" />
+
+            <!-- Row 1 Nodes (0..3) -->
+            <g class="flow-node current" data-flow-step="0" transform="translate(15, 24)">
+              <rect width="170" height="76" rx="10" />
+              <text x="12" y="22" class="svg-badge">01 &middot; ANGULAR 22</text>
+              <text x="12" y="42" class="svg-title">RenewalsPage</text>
+              <text x="12" y="60" class="svg-sub">tenantContextInterceptor</text>
+            </g>
+
+            <g class="flow-node" data-flow-step="1" transform="translate(230, 24)">
+              <rect width="170" height="76" rx="10" />
+              <text x="12" y="22" class="svg-badge">02 &middot; HOST.API</text>
+              <text x="12" y="42" class="svg-title">PaymentsEndpoints</text>
+              <text x="12" y="60" class="svg-sub">RequestContextMiddleware</text>
+            </g>
+
+            <g class="flow-node" data-flow-step="2" transform="translate(447, 24)">
+              <rect width="170" height="76" rx="10" />
+              <text x="12" y="22" class="svg-badge">03 &middot; APPLICATION</text>
+              <text x="12" y="42" class="svg-title">ApproveRenewal</text>
+              <text x="12" y="60" class="svg-sub">MediatR CommandHandler</text>
+            </g>
+
+            <g class="flow-node" data-flow-step="3" transform="translate(664, 24)">
+              <rect width="170" height="76" rx="10" />
+              <text x="12" y="22" class="svg-badge">04 &middot; DOMAIN</text>
+              <text x="12" y="42" class="svg-title">RenewalOrder</text>
+              <text x="12" y="60" class="svg-sub">order.Approve() Rule #1</text>
+            </g>
+
+            <!-- Row 2 Nodes (4..7, right-to-left snake) -->
+            <g class="flow-node" data-flow-step="4" transform="translate(664, 112)">
+              <rect width="170" height="76" rx="10" />
+              <text x="12" y="22" class="svg-badge">05 &middot; POSTGRESQL 16</text>
+              <text x="12" y="42" class="svg-title">Atomic UoW + Outbox</text>
+              <text x="12" y="60" class="svg-sub">AuditSaveChangesInterceptor</text>
+            </g>
+
+            <g class="flow-node" data-flow-step="5" transform="translate(447, 112)">
+              <rect width="170" height="76" rx="10" />
+              <text x="12" y="22" class="svg-badge">06 &middot; MASSTRANSIT</text>
+              <text x="12" y="42" class="svg-title">OutboxRelayWorker</text>
+              <text x="12" y="60" class="svg-sub">queue: renewals-dispatch</text>
+            </g>
+
+            <g class="flow-node" data-flow-step="6" transform="translate(230, 112)">
+              <rect width="170" height="76" rx="10" />
+              <text x="12" y="22" class="svg-badge">07 &middot; PTO ADAPTER</text>
+              <text x="12" y="42" class="svg-title">IPtoPaymentGateway</text>
+              <text x="12" y="60" class="svg-sub">IdempotencyKey {id}:{n}</text>
+            </g>
+
+            <g class="flow-node" data-flow-step="7" transform="translate(15, 112)">
+              <rect width="170" height="76" rx="10" />
+              <text x="12" y="22" class="svg-badge">08 &middot; BLOB STORAGE</text>
+              <text x="12" y="42" class="svg-title">Receipt PDF + SHA256</text>
+              <text x="12" y="60" class="svg-sub">AzureBlobStorageService</text>
+            </g>
+
+            <!-- Row 3 Final Node (8) -->
+            <g class="flow-node" data-flow-step="8" transform="translate(322, 204)">
+              <rect width="340" height="74" rx="10" />
+              <text x="14" y="22" class="svg-badge">09 &middot; RECONCILED &amp; ROLLED OVER</text>
+              <text x="14" y="42" class="svg-title">CONFIRMED_PAID + RenewalInvoice + Next DocketEvent</text>
+              <text x="14" y="60" class="svg-sub">ReconcileReceiptCommand &rarr; RenewalConfirmedConsumer</text>
+            </g>
+
+            <!-- Animated Packet Dot -->
+            <circle id="flowPacket" cx="100" cy="62" r="6" fill="#38bdf8" />
+          </svg>
+        </div>
+
+        <div class="inspector-grid">
+          <div class="inspector-card">
+            <h3>
+              <span class="step-pill" id="flowStepNum">STEP 1 / 9</span>
+              <span id="flowStepTitle">Angular 22 Approval Request</span>
+            </h3>
+            <p id="flowStepDesc" style="margin:0;color:var(--text-muted);font-size:0.85rem;"></p>
+            <div class="meta-list">
+              <div class="meta-row">
+                <span class="meta-key">Source File(s)</span>
+                <span id="flowStepFiles"></span>
+              </div>
+              <div class="meta-row">
+                <span class="meta-key">SQL Table(s)</span>
+                <span id="flowStepTables"></span>
+              </div>
+              <div class="meta-row">
+                <span class="meta-key">Invariant</span>
+                <span id="flowStepRule"></span>
+              </div>
+            </div>
+          </div>
+          <div class="inspector-card">
+            <h3 style="font-size:0.85rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;">Code &amp; Wire Trace</h3>
+            <pre class="code-block" id="flowStepCode"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. PAYMENT STATE MACHINE SIMULATOR -->
+      <section class="doc-section" id="state-machine" data-keywords="payment state machine simulator RenewalOrderStatus ESTIMATED INSTRUCTED_PAY INSTRUCTED_LAPSE APPROVED DISPATCHED AWAITING_CONFIRMATION CONFIRMED_PAID EXCEPTION TIMEOUT PARTIAL_FAIL FEE_VARIANCE golden rules">
+        <div class="section-head">
+          <div>
+            <div class="section-tag">Interactive Diagram 02</div>
+            <h2>Payment State Machine &amp; Failure-Safety Simulator</h2>
+            <p>Select a scenario to animate how <code>RenewalOrder</code> transitions across happy paths and failure modes while enforcing the 5 Golden Business Rules.</p>
+          </div>
+          <div class="controls-bar" id="smScenarioBar">
+            <button type="button" class="btn active-scenario" data-sm="happy">Happy Path</button>
+            <button type="button" class="btn" data-sm="timeout">API Timeout</button>
+            <button type="button" class="btn" data-sm="partial">Bulk Partial Fail</button>
+            <button type="button" class="btn" data-sm="variance">Agent Fee Variance</button>
+            <button type="button" class="btn" data-sm="lapse">Let Lapse</button>
+          </div>
+        </div>
+
+        <div class="svg-stage">
+          <svg viewBox="0 0 980 265" role="img" aria-label="RenewalOrder State Machine">
+            <!-- Edges -->
+            <path id="smedge-ESTIMATED-INSTRUCTED_PAY" class="flow-edge" d="M 155 110 L 210 70" />
+            <path id="smedge-ESTIMATED-INSTRUCTED_LAPSE" class="flow-edge" d="M 155 140 L 210 192" />
+            <path id="smedge-INSTRUCTED_PAY-APPROVED" class="flow-edge" d="M 355 62 L 405 62" />
+            <path id="smedge-APPROVED-DISPATCHED" class="flow-edge" d="M 545 62 L 595 62" />
+            <path id="smedge-DISPATCHED-AWAITING_CONFIRMATION" class="flow-edge" d="M 735 62 L 790 62" />
+            <path id="smedge-AWAITING_CONFIRMATION-CONFIRMED_PAID" class="flow-edge" d="M 875 98 L 875 168" />
+            <path id="smedge-DISPATCHED-EXCEPTION" class="flow-edge" d="M 665 98 L 665 168" />
+            <path id="smedge-AWAITING_CONFIRMATION-EXCEPTION" class="flow-edge" d="M 790 84 L 735 178" />
+            <path id="smedge-EXCEPTION-APPROVED" class="flow-edge" d="M 595 202 L 475 202 L 475 98" />
+            <path id="smedge-EXCEPTION-CONFIRMED_PAID" class="flow-edge" d="M 735 202 L 790 202" />
+
+            <!-- State Nodes -->
+            <g class="flow-node" id="smnode-ESTIMATED" transform="translate(15, 92)">
+              <rect width="140" height="64" rx="10" />
+              <text x="12" y="26" class="svg-badge">INITIAL QUOTE</text>
+              <text x="12" y="46" class="svg-title">ESTIMATED</text>
+            </g>
+
+            <g class="flow-node" id="smnode-INSTRUCTED_PAY" transform="translate(210, 30)">
+              <rect width="145" height="64" rx="10" />
+              <text x="12" y="26" class="svg-badge">IP_MANAGER</text>
+              <text x="12" y="46" class="svg-title">INSTRUCTED_PAY</text>
+            </g>
+
+            <g class="flow-node" id="smnode-INSTRUCTED_LAPSE" transform="translate(210, 168)">
+              <rect width="155" height="64" rx="10" />
+              <text x="12" y="26" class="svg-badge">TERMINAL</text>
+              <text x="12" y="46" class="svg-title">INSTRUCTED_LAPSE</text>
+            </g>
+
+            <g class="flow-node" id="smnode-APPROVED" transform="translate(405, 30)">
+              <rect width="140" height="64" rx="10" />
+              <text x="12" y="26" class="svg-badge">FINANCE GATE</text>
+              <text x="12" y="46" class="svg-title">APPROVED</text>
+            </g>
+
+            <g class="flow-node" id="smnode-DISPATCHED" transform="translate(595, 30)">
+              <rect width="140" height="64" rx="10" />
+              <text x="12" y="26" class="svg-badge">ATTEMPT +1</text>
+              <text x="12" y="46" class="svg-title">DISPATCHED</text>
+            </g>
+
+            <g class="flow-node" id="smnode-AWAITING_CONFIRMATION" transform="translate(790, 30)">
+              <rect width="175" height="64" rx="10" />
+              <text x="12" y="26" class="svg-badge">HOLD / ASYNC</text>
+              <text x="10" y="46" class="svg-title" style="font-size:11.5px;">AWAITING_CONFIRM</text>
+            </g>
+
+            <g class="flow-node" id="smnode-EXCEPTION" transform="translate(595, 168)">
+              <rect width="140" height="64" rx="10" />
+              <text x="12" y="26" class="svg-badge">OPS QUEUE</text>
+              <text x="12" y="46" class="svg-title">EXCEPTION</text>
+            </g>
+
+            <g class="flow-node" id="smnode-CONFIRMED_PAID" transform="translate(790, 168)">
+              <rect width="175" height="64" rx="10" />
+              <text x="12" y="26" class="svg-badge">RECEIPT MATCHED</text>
+              <text x="12" y="46" class="svg-title">CONFIRMED_PAID</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="inspector-grid">
+          <div class="inspector-card">
+            <h3>
+              <span class="step-pill" id="smBadge">GOLDEN RULE</span>
+              <span id="smTitle">Happy Path — 3-Way Receipt Reconciliation</span>
+            </h3>
+            <p id="smGoldenRule" style="margin:0.35rem 0 0.7rem;color:var(--text-muted);font-size:0.86rem;"></p>
+            <div id="smChips" style="display:flex;flex-wrap:wrap;gap:0.4rem;"></div>
+          </div>
+          <div class="inspector-card">
+            <h3 style="font-size:0.85rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;">Animated Transition Log</h3>
+            <pre class="code-block" id="smTransitionLog"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. INTERACTIVE CLEAN ARCHITECTURE & DDD EXPLORER -->
+      <section class="doc-section" id="clean-arch" data-keywords="clean architecture ddd bounded contexts Tenancy Docketing Payments OpsAudit BuildingBlocks Domain Application Infrastructure Host.Api NetArchTest DependencyRuleTests">
+        <div class="section-head">
+          <div>
+            <div class="section-tag">Interactive Diagram 03</div>
+            <h2>Clean Architecture Rings &amp; 4 DDD Bounded Contexts</h2>
+            <p>Click any concentric ring on the left to inspect layer rules enforced by <code>DependencyRuleTests.cs</code>, or switch Bounded Context tabs on the right to explore real C# types and PostgreSQL tables.</p>
+          </div>
+        </div>
+
+        <div class="arch-explorer">
+          <div class="rings-box">
+            <svg viewBox="0 0 320 320" role="img" aria-label="Concentric Clean Architecture Layers">
+              <circle class="arch-ring" data-layer="host" cx="160" cy="160" r="148" fill="rgba(167, 139, 250, 0.14)" stroke="#a78bfa" stroke-width="2" />
+              <text x="160" y="32" text-anchor="middle" fill="#a78bfa" font-size="11.5" font-weight="800">4. Host.Api (Presentation)</text>
+
+              <circle class="arch-ring" data-layer="infra" cx="160" cy="160" r="112" fill="rgba(245, 158, 11, 0.15)" stroke="#f59e0b" stroke-width="2" />
+              <text x="160" y="68" text-anchor="middle" fill="#f59e0b" font-size="11.5" font-weight="800">3. Infrastructure</text>
+
+              <circle class="arch-ring" data-layer="app" cx="160" cy="160" r="76" fill="rgba(56, 189, 248, 0.18)" stroke="#38bdf8" stroke-width="2" />
+              <text x="160" y="104" text-anchor="middle" fill="#38bdf8" font-size="11.5" font-weight="800">2. Application</text>
+
+              <circle class="arch-ring" data-layer="domain" cx="160" cy="160" r="42" fill="rgba(16, 185, 129, 0.28)" stroke="#10b981" stroke-width="3" />
+              <text x="160" y="157" text-anchor="middle" fill="#10b981" font-size="12" font-weight="800">1. Domain</text>
+              <text x="160" y="172" text-anchor="middle" fill="#94a3b8" font-size="10">Pure .NET 11</text>
+            </svg>
+
+            <div id="layerDetailCard" class="mini-panel" style="text-align:left;margin-top:0.85rem;"></div>
+          </div>
+
+          <div>
+            <div class="bc-tabs" id="bcTabs">
+              <button type="button" class="btn active-scenario" data-bc="Tenancy">Tenancy (`tenancy`)</button>
+              <button type="button" class="btn" data-bc="Docketing">Docketing (`docketing`)</button>
+              <button type="button" class="btn" data-bc="Payments">Payments (`payments`)</button>
+              <button type="button" class="btn" data-bc="OpsAudit">OpsAudit (`ops`)</button>
+            </div>
+
+            <div class="inspector-card" id="bcDetailPanel"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. LOCAL VS AZURE / AKS LIVE ARCHITECTURE TOGGLE -->
+      <section class="doc-section" id="cloud-parity" data-keywords="local docker compose azure aks toggle parity rabbitmq service bus azurite blob storage key vault workload identity keda terraform helm sftp">
+        <div class="section-head">
+          <div>
+            <div class="section-tag">Interactive Diagram 04</div>
+            <h2>Local Docker Compose &harr; Azure / AKS Parity Switch</h2>
+            <p>Toggle between local developer containers (<code>infra/docker-compose.yml</code>) and production Azure / AKS infrastructure (<code>infra/terraform/main.tf</code> + <code>infra/helm/ip-platform/</code>).</p>
+          </div>
+          <div class="env-toggle-wrap" role="group" aria-label="Environment Parity Switch">
+            <button type="button" class="env-pill-btn active local-mode" id="envLocalBtn">Local Docker Compose</button>
+            <button type="button" class="env-pill-btn aks-mode" id="envAksBtn">Azure / AKS (Private Link)</button>
+          </div>
+        </div>
+
+        <div class="parity-grid" id="parityGrid"></div>
+      </section>
+
+      <!-- 5. REST API CATALOG -->
+      <section class="doc-section" id="api-catalog" data-keywords="rest api endpoints HealthEndpoints TenancyEndpoints DocketingEndpoints PaymentsEndpoints tenants invoices assets documents docket-events renewals ops exceptions mocks">
+        <div class="section-head">
+          <div>
+            <div class="section-tag">Reference Catalog 01</div>
+            <h2>Complete REST API Surface (17 Endpoints)</h2>
+            <p>Mapped in <code>backend/src/Host.Api/Endpoints/</code> and protected by <code>RequestContextMiddleware</code> + <code>ExceptionHandlingMiddleware</code>.</p>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="ref-table" id="apiTable">
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Route</th>
+                <th>Allowed Role(s)</th>
+                <th>BRD</th>
+                <th>Endpoint File &amp; MediatR Handler</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><span class="method-badge method-GET">GET</span></td><td><code>/health/live</code></td><td>Public probe</td><td>Infra</td><td><code>HealthEndpoints.cs</code> (liveness)</td></tr>
+              <tr><td><span class="method-badge method-GET">GET</span></td><td><code>/health/ready</code></td><td>Public probe</td><td>Infra</td><td><code>HealthEndpoints.cs</code> &rarr; <code>PostgresHealthCheck</code>, <code>MassTransitHealthCheck</code>, <code>BlobStorageHealthCheck</code></td></tr>
+              <tr><td><span class="method-badge method-POST">POST</span></td><td><code>/api/v1/tenants</code></td><td><code>SYSTEM</code></td><td>BR-01</td><td><code>TenancyEndpoints.cs</code> &rarr; <code>OnboardTenantCommandHandler</code></td></tr>
+              <tr><td><span class="method-badge method-GET">GET</span></td><td><code>/api/v1/invoices</code></td><td><code>COMPANY_ADMIN</code>, <code>FINANCE_APPROVER</code></td><td>BR-08</td><td><code>TenancyEndpoints.cs</code> &rarr; <code>GetInvoicesQueryHandler</code> + <code>ListRenewalInvoicesQueryHandler</code></td></tr>
+              <tr><td><span class="method-badge method-POST">POST</span></td><td><code>/api/v1/assets</code></td><td><code>IP_MANAGER</code></td><td>BR-02</td><td><code>DocketingEndpoints.cs</code> &rarr; <code>CreateAssetCommandHandler</code></td></tr>
+              <tr><td><span class="method-badge method-GET">GET</span></td><td><code>/api/v1/assets</code></td><td>All Tenant Roles</td><td>BR-02</td><td><code>DocketingEndpoints.cs</code> &rarr; <code>ListAssetsQueryHandler</code></td></tr>
+              <tr><td><span class="method-badge method-POST">POST</span></td><td><code>/api/v1/docket-events/{id}/verify</code></td><td><code>IP_MANAGER</code></td><td>BR-02</td><td><code>DocketingEndpoints.cs</code> &rarr; <code>VerifyDocketEventCommandHandler</code></td></tr>
+              <tr><td><span class="method-badge method-POST">POST</span></td><td><code>/api/v1/documents</code></td><td><code>IP_MANAGER</code>, <code>PLATFORM_OPS</code></td><td>BR-09</td><td><code>DocketingEndpoints.cs</code> &rarr; <code>UploadDocumentCommandHandler</code></td></tr>
+              <tr><td><span class="method-badge method-GET">GET</span></td><td><code>/api/v1/documents/{id}/download</code></td><td>All Tenant Roles (<code>404</code> cross-tenant)</td><td>BR-09</td><td><code>DocketingEndpoints.cs</code> &rarr; <code>DownloadDocumentQueryHandler</code></td></tr>
+              <tr><td><span class="method-badge method-GET">GET</span></td><td><code>/api/v1/renewals</code></td><td>All Tenant Roles</td><td>BR-03</td><td><code>PaymentsEndpoints.cs</code> &rarr; <code>ListRenewalsQueryHandler</code></td></tr>
+              <tr><td><span class="method-badge method-POST">POST</span></td><td><code>/api/v1/renewals/{id}/instruct</code></td><td><code>IP_MANAGER</code></td><td>BR-03</td><td><code>PaymentsEndpoints.cs</code> &rarr; <code>InstructRenewalCommandHandler</code></td></tr>
+              <tr><td><span class="method-badge method-POST">POST</span></td><td><code>/api/v1/renewals/{id}/approve</code></td><td><code>FINANCE_APPROVER</code></td><td>BR-04</td><td><code>PaymentsEndpoints.cs</code> &rarr; <code>ApproveRenewalCommandHandler</code></td></tr>
+              <tr><td><span class="method-badge method-POST">POST</span></td><td><code>/api/v1/renewals/bulk/dispatch</code></td><td><code>PLATFORM_OPS</code>, <code>FINANCE_APPROVER</code>, <code>SYSTEM</code></td><td>BR-05</td><td><code>PaymentsEndpoints.cs</code> &rarr; <code>DispatchBulkBatchCommandHandler</code></td></tr>
+              <tr><td><span class="method-badge method-GET">GET</span></td><td><code>/api/v1/ops/exceptions</code></td><td>All Tenant Roles</td><td>BR-07</td><td><code>PaymentsEndpoints.cs</code> &rarr; <code>ListExceptionsQueryHandler</code></td></tr>
+              <tr><td><span class="method-badge method-POST">POST</span></td><td><code>/api/v1/ops/exceptions/{id}/resolve</code></td><td><code>PLATFORM_OPS</code> (alias <code>OPS_ADMIN</code>)</td><td>BR-07</td><td><code>PaymentsEndpoints.cs</code> &rarr; <code>ResolveExceptionCommandHandler</code></td></tr>
+              <tr><td><span class="method-badge method-GET">GET</span></td><td><code>/api/v1/mocks/pto/modes</code></td><td>Dev / QA</td><td>BR-05</td><td><code>PaymentsEndpoints.cs</code> &rarr; <code>IMockPtoModeStore.GetAllModes()</code></td></tr>
+              <tr><td><span class="method-badge method-POST">POST</span></td><td><code>/api/v1/mocks/pto/{channel}/mode</code></td><td><code>PLATFORM_OPS</code>, <code>SYSTEM</code></td><td>BR-05</td><td><code>PaymentsEndpoints.cs</code> &rarr; <code>IMockPtoModeStore.SetMode()</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 6. POSTGRESQL SCHEMA CATALOG -->
+      <section class="doc-section" id="schema-catalog" data-keywords="postgresql tables schemas tenancy docketing payments ops tenants subscriptions software_invoices invoice_line_items ip_assets docket_events document_attachments renewal_orders pto_transactions renewal_invoices renewal_invoice_line_items audit_entries exception_tickets outbox_messages">
+        <div class="section-head">
+          <div>
+            <div class="section-tag">Reference Catalog 02</div>
+            <h2>PostgreSQL 16 Schema &amp; Table Map (16 Tables)</h2>
+            <p>Single PostgreSQL database (<code>ip_platform</code>) partitioned into 4 schema-isolated EF Core 11 <code>DbContext</code>s with fail-closed <code>HasQueryFilter</code> tenant scoping.</p>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="ref-table" id="schemaTable">
+            <thead>
+              <tr>
+                <th>Schema.Table</th>
+                <th>EF Core DbContext</th>
+                <th>Aggregate / Entity</th>
+                <th>Key Constraints, Indexes &amp; Triggers</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><code>tenancy.tenants</code></td><td><code>TenancyDbContext</code></td><td><code>Tenant</code></td><td><code>ux_tenants_legal_name_lower</code> UNIQUE <code>(lower(legal_name))</code></td></tr>
+              <tr><td><code>tenancy.subscriptions</code></td><td><code>TenancyDbContext</code></td><td><code>Subscription</code></td><td><code>ux_subscriptions_tenant_active</code> filtered UNIQUE; <code>ck_subscriptions_monthly_amount_positive</code></td></tr>
+              <tr><td><code>tenancy.software_invoices</code></td><td><code>TenancyDbContext</code></td><td><code>SoftwareInvoice</code></td><td><code>ux_software_invoices_number</code>; <code>ck_software_invoices_total_non_negative</code></td></tr>
+              <tr><td><code>tenancy.invoice_line_items</code></td><td><code>TenancyDbContext</code></td><td><code>InvoiceLineItem</code></td><td>Cascade FK to <code>software_invoices</code>; <code>SUBSCRIPTION</code> category</td></tr>
+              <tr><td><code>tenancy.outbox_messages</code></td><td><code>TenancyDbContext</code></td><td><code>OutboxMessage</code></td><td>Partial index <code>ix_outbox_messages_unprocessed</code> (<code>processed_at_utc IS NULL</code>)</td></tr>
+              <tr><td><code>docketing.ip_assets</code></td><td><code>DocketingDbContext</code></td><td><code>IpAsset</code></td><td><code>ux_ip_assets_tenant_jurisdiction_number</code>; <code>ck_ip_assets_filing_lte_grant</code></td></tr>
+              <tr><td><code>docketing.docket_events</code></td><td><code>DocketingDbContext</code></td><td><code>DocketEvent</code></td><td><code>ux_docket_events_tenant_asset_window</code>; <code>ck_docket_events_window_order</code></td></tr>
+              <tr><td><code>docketing.document_attachments</code></td><td><code>DocketingDbContext</code></td><td><code>DocumentAttachment</code></td><td><code>ck_document_attachments_pdf</code> (<code>application/pdf</code>); 64-char <code>sha256_hash</code></td></tr>
+              <tr><td><code>docketing.outbox_messages</code></td><td><code>DocketingDbContext</code></td><td><code>OutboxMessage</code></td><td>Polled by <code>OutboxRelayWorker</code> for <code>DocketEventVerifiedIntegrationEvent</code></td></tr>
+              <tr><td><code>payments.renewal_orders</code></td><td><code>PaymentsDbContext</code></td><td><code>RenewalOrder</code></td><td><code>ux_renewal_orders_tenant_docket_event</code>; <code>ck_renewal_orders_fees_non_negative</code></td></tr>
+              <tr><td><code>payments.pto_transactions</code></td><td><code>PaymentsDbContext</code></td><td><code>PtoTransaction</code></td><td><code>ux_pto_transactions_idempotency_key</code> UNIQUE <code>(tenant_id, idempotency_key)</code></td></tr>
+              <tr><td><code>payments.renewal_invoices</code></td><td><code>PaymentsDbContext</code></td><td><code>RenewalInvoice</code></td><td><code>ux_renewal_invoices_number</code>; <code>ux_renewal_invoices_order</code></td></tr>
+              <tr><td><code>payments.renewal_invoice_line_items</code></td><td><code>PaymentsDbContext</code></td><td><code>RenewalInvoiceLineItem</code></td><td>Separates <code>PASS_THROUGH_PTO_FEE</code>, <code>PASS_THROUGH_AGENT_FEE</code>, <code>PLATFORM_SERVICE_FEE</code></td></tr>
+              <tr><td><code>payments.outbox_messages</code></td><td><code>PaymentsDbContext</code></td><td><code>OutboxMessage</code></td><td>Relays <code>RenewalApproved</code>, <code>CheckPtoStatus</code>, <code>RenewalConfirmed</code>, <code>PaymentExceptionRaised</code></td></tr>
+              <tr><td><code>ops.audit_entries</code></td><td><code>OpsAuditDbContext</code></td><td><code>AuditEntry</code></td><td>PL/pgSQL trigger <code>trg_audit_entries_immutable</code> rejecting <code>UPDATE</code> &amp; <code>DELETE</code></td></tr>
+              <tr><td><code>ops.exception_tickets</code></td><td><code>OpsAuditDbContext</code></td><td><code>ExceptionTicket</code></td><td><code>ix_exception_tickets_tenant_status_due</code>; <code>SlaPriority</code> (<code>CRITICAL</code>..<code>LOW</code>)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 7. ANGULAR 22 UI & MARKDOWN GUIDES -->
+      <section class="doc-section" id="frontend-catalog" data-keywords="angular 22 standalone components signal forms MoneyPipe OnboardingPageComponent PortfolioPageComponent RenewalsPageComponent OpsPageComponent DevRoleSwitcherComponent guides">
+        <div class="section-head">
+          <div>
+            <div class="section-tag">Reference Catalog 03</div>
+            <h2>Angular 22 SPA Architecture &amp; Companion Guides</h2>
+            <p>Built with Standalone Components, Signals, Signal Forms (<code>@angular/forms/signals</code>), <code>MoneyPipe</code>, and strict TypeScript (zero <code>any</code>, zero <code>NgModule</code>).</p>
+          </div>
+        </div>
+        <div class="parity-grid">
+          <div class="parity-card">
+            <div class="parity-concern">Route: /onboarding</div>
+            <div class="parity-service">OnboardingPageComponent</div>
+            <p class="parity-detail"><code>frontend/src/app/features/onboarding/onboarding-page.component.ts</code> — Signal Form onboarding legal entities onto the $500/mo Standard Plan and displaying isolated <code>SOFTWARE</code> invoices.</p>
+          </div>
+          <div class="parity-card">
+            <div class="parity-concern">Route: /portfolio</div>
+            <div class="parity-service">PortfolioPageComponent</div>
+            <p class="parity-detail"><code>frontend/src/app/features/portfolio/portfolio-page.component.ts</code> — Signal Form creating Patents/Trademarks, uploading Grant PDFs, displaying weekend-adjusted deadlines, and <code>IP_MANAGER</code> verification.</p>
+          </div>
+          <div class="parity-card">
+            <div class="parity-concern">Route: /renewals</div>
+            <div class="parity-service">RenewalsPageComponent</div>
+            <p class="parity-detail"><code>frontend/src/app/features/renewals/renewals-page.component.ts</code> — Itemized quotes via <code>MoneyPipe</code>, Pay/Lapse buttons, <code>FINANCE_APPROVER</code> approval gate, Receipt PDF downloads, and separated invoice tabs.</p>
+          </div>
+          <div class="parity-card">
+            <div class="parity-concern">Route: /ops</div>
+            <div class="parity-service">OpsPageComponent</div>
+            <p class="parity-detail"><code>frontend/src/app/features/ops/ops-page.component.ts</code> — Live Mock PTO failure-mode switcher, Bulk CSV SFTP batch flush, and SLA-prioritized Exception Queue with Signal Form resolution.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // -----------------------------------------------------------------------
+      // Theme & Mobile Drawer
+      // -----------------------------------------------------------------------
+      var htmlEl = document.documentElement;
+      var themeBtn = document.getElementById('themeToggleBtn');
+      var mobileThemeBtn = document.getElementById('mobileThemeBtn');
+      var sidebar = document.getElementById('sidebar');
+      var mobileMenuBtn = document.getElementById('mobileMenuBtn');
+
+      function toggleTheme() {
+        var next = htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        htmlEl.setAttribute('data-theme', next);
+        themeBtn.textContent = next === 'dark' ? 'Light Mode' : 'Dark Mode';
+      }
+
+      themeBtn.addEventListener('click', toggleTheme);
+      mobileThemeBtn.addEventListener('click', toggleTheme);
+      mobileMenuBtn.addEventListener('click', function () {
+        sidebar.classList.toggle('open');
+      });
+
+      // -----------------------------------------------------------------------
+      // Global Instant Search Filter
+      // -----------------------------------------------------------------------
+      var searchInput = document.getElementById('globalSearch');
+      var searchCount = document.getElementById('searchCount');
+      var sections = Array.prototype.slice.call(document.querySelectorAll('.doc-section'));
+      var tableRows = Array.prototype.slice.call(document.querySelectorAll('.ref-table tbody tr'));
+
+      window.addEventListener('keydown', function (e) {
+        if (e.key === '/' && document.activeElement !== searchInput) {
+          e.preventDefault();
+          searchInput.focus();
+        }
+      });
+
+      searchInput.addEventListener('input', function () {
+        var q = searchInput.value.trim().toLowerCase();
+        if (!q) {
+          sections.forEach(function (s) { s.classList.remove('hidden-by-search'); });
+          tableRows.forEach(function (r) { r.classList.remove('hidden-row'); });
+          searchCount.textContent = '';
+          return;
+        }
+
+        var matchedSections = 0;
+        sections.forEach(function (sec) {
+          var hay = (sec.textContent + ' ' + (sec.getAttribute('data-keywords') || '')).toLowerCase();
+          var hit = hay.indexOf(q) !== -1;
+          sec.classList.toggle('hidden-by-search', !hit);
+          if (hit) matchedSections++;
+        });
+
+        var matchedRows = 0;
+        tableRows.forEach(function (row) {
+          var hit = row.textContent.toLowerCase().indexOf(q) !== -1;
+          row.classList.toggle('hidden-row', !hit);
+          if (hit) matchedRows++;
+        });
+
+        searchCount.textContent = matchedSections + ' section(s), ' + matchedRows + ' catalog row(s) matched';
+      });
+
+      // -----------------------------------------------------------------------
+      // 1. Animated End-to-End Request Flow
+      // -----------------------------------------------------------------------
+      var flowSteps = [
+        {
+          title: 'Angular 22 Approval Request',
+          desc: 'Finance Approver clicks "Approve Payment" in RenewalsPageComponent. tenantContextInterceptor attaches X-Tenant-Id, X-Actor-Id, and X-Role headers.',
+          files: ['frontend/src/app/features/renewals/renewals-page.component.ts', 'frontend/src/app/core/interceptors/tenant-context.interceptor.ts'],
+          tables: ['(HTTP Client -> API)'],
+          rule: 'Role-Aware UI: X-Role: FINANCE_APPROVER',
+          coords: [100, 62],
+          code: 'POST /api/v1/renewals/019400a9-2222-7000-8000-fedcba654321/approve\nX-Tenant-Id: 019400a1-7c20-7000-9000-112233445566\nX-Actor-Id: finance-approver\nX-Role: FINANCE_APPROVER'
+        },
+        {
+          title: 'ASP.NET Core 11 Minimal API & Middleware',
+          desc: 'RequestContextMiddleware validates headers and populates scoped HttpRequestContext. PaymentsEndpoints dispatches ApproveRenewalCommand via MediatR ISender.',
+          files: ['backend/src/Host.Api/Middleware/RequestContextMiddleware.cs', 'backend/src/Host.Api/Endpoints/PaymentsEndpoints.cs'],
+          tables: ['(Scoped IRequestContext)'],
+          rule: 'Fail-Closed Tenant & Role Validation',
+          coords: [315, 62],
+          code: 'group.MapPost("/renewals/{id:guid}/approve", async (Guid id, ISender sender, CancellationToken ct) => {\n    var result = await sender.Send(new ApproveRenewalCommand(id), ct);\n    return Results.Ok(result);\n});'
+        },
+        {
+          title: 'MediatR Command Handler (Application Layer)',
+          desc: 'ApproveRenewalCommandHandler verifies Roles.FinanceApprover (403 otherwise), loads tenant-scoped RenewalOrder, and prepares Outbox integration event.',
+          files: ['backend/src/Modules/Payments/IpPlatform.Modules.Payments.Application/Commands/ApproveRenewal/ApproveRenewalCommand.cs'],
+          tables: ['payments.renewal_orders (SELECT WHERE id = @id AND tenant_id = @tid)'],
+          rule: 'Golden Rule #1: No Silent Payments (Role Gate)',
+          coords: [532, 62],
+          code: 'if (!string.Equals(requestContext.Role, Roles.FinanceApprover, StringComparison.Ordinal))\n    throw new DomainException("FORBIDDEN_ROLE", ..., httpStatusCode: 403);\nvar order = await orderRepository.GetByIdAsync(command.RenewalOrderId, tenantId, ct);'
+        },
+        {
+          title: 'Domain Aggregate State Guard (Pure .NET 11)',
+          desc: 'RenewalOrder.Approve() enforces that the IP Manager previously recorded INSTRUCTED_PAY (409 otherwise), transitions to APPROVED, and raises RenewalApprovedDomainEvent.',
+          files: ['backend/src/Modules/Payments/IpPlatform.Modules.Payments.Domain/Aggregates/RenewalOrder.cs'],
+          tables: ['(In-Memory Aggregate Root)'],
+          rule: 'Golden Rule #1: Precondition Status == INSTRUCTED_PAY',
+          coords: [749, 62],
+          code: 'if (Status != RenewalOrderStatus.INSTRUCTED_PAY)\n    throw new DomainException("FINANCE_APPROVAL_PRECONDITION_FAILED", ..., 409);\nStatus = RenewalOrderStatus.APPROVED;\nApprovedByActorId = financeActorId.Trim();'
+        },
+        {
+          title: 'Atomic PostgreSQL UoW + Outbox + Immutable Audit',
+          desc: 'PaymentsUnitOfWork commits RenewalOrder, OutboxMessage, and AuditSaveChangesInterceptor before/after JSON snapshots into ops.audit_entries in a single DB transaction.',
+          files: ['backend/src/BuildingBlocks/IpPlatform.BuildingBlocks.Infrastructure/Persistence/UnitOfWorkBase.cs', 'backend/src/BuildingBlocks/IpPlatform.BuildingBlocks.Infrastructure/Persistence/AuditSaveChangesInterceptor.cs'],
+          tables: ['payments.renewal_orders', 'payments.outbox_messages', 'ops.audit_entries'],
+          rule: 'Golden Rule #4: Unchangeable History (trg_audit_entries_immutable)',
+          coords: [749, 150],
+          code: 'BEGIN TRANSACTION;\n  UPDATE payments.renewal_orders SET status = \'APPROVED\' ...;\n  INSERT INTO payments.outbox_messages (event_type, payload_json) VALUES (\'...RenewalApprovedIntegrationEvent\', ...);\n  INSERT INTO ops.audit_entries (action, before_json, after_json) VALUES (\'RENEWAL_APPROVED\', ...);\nCOMMIT;'
+        },
+        {
+          title: 'OutboxRelayWorker & MassTransit Queue',
+          desc: 'OutboxRelayWorker polls unprocessed outbox rows, publishes to RabbitMQ / Azure Service Bus queue "renewals-dispatch", and RenewalApprovedConsumer invokes DispatchRenewalCommand.',
+          files: ['backend/src/Host.Api/Workers/OutboxRelayWorker.cs', 'backend/src/Modules/Payments/IpPlatform.Modules.Payments.Infrastructure/Messaging/PaymentsConsumers.cs'],
+          tables: ['payments.outbox_messages (UPDATE processed_at_utc)'],
+          rule: 'At-Least-Once Delivery & KEDA Queue Parity (renewals-dispatch)',
+          coords: [532, 150],
+          code: 'x.AddConsumer<RenewalApprovedConsumer>()\n    .Endpoint(e => e.Name = "renewals-dispatch");\n// Consumer populates IRequestContextSetter with msg.TenantId before MediatR dispatch'
+        },
+        {
+          title: 'PTO Gateway Adapter & IdempotencyKey',
+          desc: 'PtoGatewayResolver selects MockApiPtoAdapter, MockBulkPtoAdapter (SFTP CSV), or MockAgentPtoAdapter. Order marks DISPATCHED -> AWAITING_CONFIRMATION (never CONFIRMED_PAID on send).',
+          files: ['backend/src/Modules/Payments/IpPlatform.Modules.Payments.Infrastructure/PtoAdapters/PtoGatewayResolver.cs', 'backend/src/Modules/Payments/IpPlatform.Modules.Payments.Domain/ValueObjects/IdempotencyKey.cs'],
+          tables: ['payments.pto_transactions'],
+          rule: 'Golden Rule #2 ("Sent" != "Paid") & Rule #3 (No Timeout Auto-Retry)',
+          coords: [315, 150],
+          code: 'var idempotencyKey = order.MarkDispatched(nowUtc); // "{orderId:N}:1"\nvar tx = PtoTransaction.CreateSubmitted(tenantId, order.Id, order.Channel, idempotencyKey, ...);\nvar submission = await gateway.SubmitPaymentAsync(paymentRequest, ct);'
+        },
+        {
+          title: 'Blob Storage Receipt PDF + SHA-256 Digest',
+          desc: 'ReconcileReceiptCommandHandler streams the official PTO Receipt PDF into Azurite / Azure Blob Storage (container ip-documents) under tenants/{tenantId}/pto_transaction/{docId}.pdf.',
+          files: ['backend/src/Modules/Docketing/IpPlatform.Modules.Docketing.Infrastructure/Storage/AzureBlobStorageService.cs', 'backend/src/Modules/Docketing/IpPlatform.Modules.Docketing.Infrastructure/Storage/DocumentAttachmentRecorder.cs'],
+          tables: ['docketing.document_attachments'],
+          rule: 'Defense-in-Depth Tenant Prefix Check on Download (BR-09)',
+          coords: [100, 150],
+          code: 'var blobName = $"tenants/{tenantId:N}/{normalizedOwnerType}/{documentId:N}.pdf";\n// Computes IncrementalHash SHA-256 while streaming to BlobContainerClient'
+        },
+        {
+          title: 'Confirmed Paid, Separated Renewal Invoice & Docket Rollover',
+          desc: 'Order transitions to CONFIRMED_PAID, issues itemized RenewalInvoice separating pass-through fees from service revenue, and RenewalConfirmedConsumer rolls over the next UNVERIFIED DocketEvent.',
+          files: ['backend/src/Modules/Payments/IpPlatform.Modules.Payments.Application/Commands/ReconcileReceipt/ReconcileReceiptCommand.cs', 'backend/src/Modules/Docketing/IpPlatform.Modules.Docketing.Infrastructure/Messaging/RenewalConfirmedConsumer.cs'],
+          tables: ['payments.renewal_orders', 'payments.renewal_invoices', 'payments.renewal_invoice_line_items', 'docketing.docket_events'],
+          rule: 'Golden Rule #5: Honest Accounting (Pass-Through vs. Service Fee)',
+          coords: [492, 241],
+          code: 'order.ConfirmPaid(receiptDocumentId, externalRef, actualPtoFee, actualAgentFee, nowUtc);\nvar invoice = RenewalInvoice.IssueForConfirmedOrder(order, nowUtc);\nawait unitOfWork.EnqueueAsync(new RenewalConfirmedIntegrationEvent(...));'
+        }
+      ];
+
+      var currentFlowIdx = 0;
+      var flowTimer = null;
+      var flowNodes = Array.prototype.slice.call(document.querySelectorAll('[data-flow-step]'));
+      var flowPacket = document.getElementById('flowPacket');
+      var flowPlayBtn = document.getElementById('flowPlayBtn');
+
+      function renderFlowStep(idx) {
+        currentFlowIdx = idx;
+        var s = flowSteps[idx];
+
+        flowNodes.forEach(function (node, i) {
+          node.classList.toggle('current', i === idx);
+          node.classList.toggle('visited', i < idx);
+        });
+
+        for (var e = 0; e < 8; e++) {
+          var edgeEl = document.getElementById('fedge-' + e);
+          edgeEl.classList.toggle('done', e < idx - 1 || (idx === 8 && e < 7));
+          edgeEl.classList.toggle('active', e === idx - 1);
+        }
+
+        flowPacket.setAttribute('cx', String(s.coords[0]));
+        flowPacket.setAttribute('cy', String(s.coords[1]));
+
+        document.getElementById('flowStepNum').textContent = 'STEP ' + (idx + 1) + ' / ' + flowSteps.length;
+        document.getElementById('flowStepTitle').textContent = s.title;
+        document.getElementById('flowStepDesc').textContent = s.desc;
+        document.getElementById('flowStepFiles').innerHTML = s.files.map(function (f) {
+          return '<span class="chip">' + f + '</span>';
+        }).join(' ');
+        document.getElementById('flowStepTables').innerHTML = s.tables.map(function (t) {
+          return '<span class="chip sql">' + t + '</span>';
+        }).join(' ');
+        document.getElementById('flowStepRule').innerHTML = '<span class="chip rule">' + s.rule + '</span>';
+        document.getElementById('flowStepCode').textContent = s.code;
+      }
+
+      function stopFlowPlay() {
+        if (flowTimer) {
+          clearInterval(flowTimer);
+          flowTimer = null;
+        }
+        flowPlayBtn.innerHTML = '&#9654; Play';
+      }
+
+      flowPlayBtn.addEventListener('click', function () {
+        if (flowTimer) {
+          stopFlowPlay();
+          return;
+        }
+        flowPlayBtn.innerHTML = '&#10074;&#10074; Pause';
+        flowTimer = setInterval(function () {
+          var next = (currentFlowIdx + 1) % flowSteps.length;
+          renderFlowStep(next);
+        }, 2100);
+      });
+
+      document.getElementById('flowPrevBtn').addEventListener('click', function () {
+        stopFlowPlay();
+        renderFlowStep((currentFlowIdx - 1 + flowSteps.length) % flowSteps.length);
+      });
+
+      document.getElementById('flowNextBtn').addEventListener('click', function () {
+        stopFlowPlay();
+        renderFlowStep((currentFlowIdx + 1) % flowSteps.length);
+      });
+
+      document.getElementById('flowResetBtn').addEventListener('click', function () {
+        stopFlowPlay();
+        renderFlowStep(0);
+      });
+
+      flowNodes.forEach(function (node) {
+        node.addEventListener('click', function () {
+          stopFlowPlay();
+          renderFlowStep(Number(node.getAttribute('data-flow-step')));
+        });
+      });
+
+      renderFlowStep(0);
+
+      // -----------------------------------------------------------------------
+      // 2. Payment State Machine Simulator
+      // -----------------------------------------------------------------------
+      var smScenarios = {
+        happy: {
+          badge: 'GOLDEN RULES #1, #2 & #5',
+          title: 'Happy Path (API_REST / SUCCESS)',
+          rule: 'Requires both IP_MANAGER (INSTRUCTED_PAY) and FINANCE_APPROVER (APPROVED). Submission lands in AWAITING_CONFIRMATION first; only ReconcileReceiptCommand with a stored Receipt PDF transitions to CONFIRMED_PAID and issues a RenewalInvoice.',
+          chips: ['MockApiPtoAdapter (SUCCESS)', 'Receipt PDF -> Azurite', 'RenewalInvoice (Pass-Through Separated)', 'RollOverDocketCommand'],
+          states: ['ESTIMATED', 'INSTRUCTED_PAY', 'APPROVED', 'DISPATCHED', 'AWAITING_CONFIRMATION', 'CONFIRMED_PAID'],
+          edges: ['ESTIMATED-INSTRUCTED_PAY', 'INSTRUCTED_PAY-APPROVED', 'APPROVED-DISPATCHED', 'DISPATCHED-AWAITING_CONFIRMATION', 'AWAITING_CONFIRMATION-CONFIRMED_PAID'],
+          endStyle: 'normal',
+          log: [
+            '1. DocketEventVerifiedConsumer -> ESTIMATED ($1,200 PTO + $150 Service)',
+            '2. IP_MANAGER POST /instruct {"decision":"PAY"} -> INSTRUCTED_PAY',
+            '3. FINANCE_APPROVER POST /approve -> APPROVED (Outbox queued)',
+            '4. RenewalApprovedConsumer -> DISPATCHED (IdempotencyKey {id}:1)',
+            '5. MockApiPtoAdapter returns PDF receipt -> AWAITING_CONFIRMATION',
+            '6. ReconcileReceiptCommand stores PDF & issues RenewalInvoice -> CONFIRMED_PAID'
+          ]
+        },
+        timeout: {
+          badge: 'GOLDEN RULE #3: NEVER AUTO-RETRY TIMEOUTS',
+          title: 'API Timeout (MockApiPtoAdapter / TIMEOUT)',
+          rule: 'When MockApiPtoAdapter throws TimeoutException after outbound submission, DispatchRenewalCommandHandler holds the order in AWAITING_CONFIRMATION, schedules read-only CheckPtoStatusIntegrationEvent, and opens a PAYMENT_TIMEOUT Ops ticket. Zero duplicate payment!',
+          chips: ['MockApiPtoAdapter (TIMEOUT)', 'AttemptCount == 1 (Locked)', 'CheckPtoStatusConsumer (Read-Only)', 'ops.exception_tickets (PAYMENT_TIMEOUT)'],
+          states: ['ESTIMATED', 'INSTRUCTED_PAY', 'APPROVED', 'DISPATCHED', 'AWAITING_CONFIRMATION'],
+          edges: ['ESTIMATED-INSTRUCTED_PAY', 'INSTRUCTED_PAY-APPROVED', 'APPROVED-DISPATCHED', 'DISPATCHED-AWAITING_CONFIRMATION'],
+          endStyle: 'awaiting',
+          log: [
+            '1. Order progresses ESTIMATED -> INSTRUCTED_PAY -> APPROVED',
+            '2. RenewalApprovedConsumer marks DISPATCHED (Attempt 1, Key {id}:1)',
+            '3. MockApiPtoAdapter throws TimeoutException (ambiguous ledger state)',
+            '4. PtoTransaction -> TIMED_OUT; RenewalOrder -> AWAITING_CONFIRMATION',
+            '5. Enqueues CheckPtoStatusIntegrationEvent (calls CheckStatusAsync ONLY)',
+            '6. Opens ops.exception_tickets (PAYMENT_TIMEOUT) — zero auto-retry!'
+          ]
+        },
+        partial: {
+          badge: 'BULK SFTP ISOLATION + CONTROLLED RETRY',
+          title: 'Bulk Partial Fail (MockBulkPtoAdapter / PARTIAL_FAIL)',
+          rule: 'MockBulkPtoAdapter writes USPTO-<timestamp>.csv to atmoz/sftp:/upload. In a 5-patent batch, items 1..4 reconcile to CONFIRMED_PAID while item 5 transitions to EXCEPTION. Platform Ops triggers CONTROLLED_RETRY, minting fresh IdempotencyKey {orderId}:2.',
+          chips: ['MockBulkPtoAdapter (SSH.NET -> SFTP)', '4/5 CONFIRMED_PAID', '1/5 PARTIAL_BATCH_FAILURE', 'CONTROLLED_RETRY -> {orderId}:2'],
+          states: ['ESTIMATED', 'INSTRUCTED_PAY', 'APPROVED', 'DISPATCHED', 'EXCEPTION', 'CONFIRMED_PAID'],
+          edges: ['ESTIMATED-INSTRUCTED_PAY', 'INSTRUCTED_PAY-APPROVED', 'APPROVED-DISPATCHED', 'DISPATCHED-EXCEPTION', 'EXCEPTION-APPROVED', 'AWAITING_CONFIRMATION-CONFIRMED_PAID'],
+          endStyle: 'exception',
+          log: [
+            '1. 5 US Patent orders approved -> POST /api/v1/renewals/bulk/dispatch',
+            '2. CSV uploaded to ip-platform-sftp:2222/upload via SSH.NET',
+            '3. Items 1..4 receive receipts -> CONFIRMED_PAID + RenewalInvoices',
+            '4. Item 5 rejected -> EXCEPTION + ops.exception_tickets (PARTIAL_BATCH_FAILURE)',
+            '5. PLATFORM_OPS POST /ops/exceptions/{id}/resolve (CONTROLLED_RETRY)',
+            '6. PrepareControlledRetry() re-arms APPROVED -> Attempt 2 ({id}:2) -> CONFIRMED_PAID'
+          ]
+        },
+        variance: {
+          badge: 'FX FEE TOLERANCE GUARD (> $25.00)',
+          title: 'Foreign Agent Fee Variance (MockAgentPtoAdapter / FEE_VARIANCE)',
+          rule: 'MockAgentPtoAdapter reports a +$120.00 (+12,000 minor units) FX fee delta exceeding FeeScheduleCalculator.FeeVarianceToleranceMinorUnits (2,500). Order halts in EXCEPTION until Ops uploads a MANUAL_RECEIPT PDF or approves variance.',
+          chips: ['MockAgentPtoAdapter (+12,000 minor units)', 'Tolerance: 2,500 ($25.00)', 'MANUAL_RECEIPT / APPROVE_FEE_VARIANCE', 'Invoice reflects actual PTO fee'],
+          states: ['ESTIMATED', 'INSTRUCTED_PAY', 'APPROVED', 'DISPATCHED', 'EXCEPTION', 'CONFIRMED_PAID'],
+          edges: ['ESTIMATED-INSTRUCTED_PAY', 'INSTRUCTED_PAY-APPROVED', 'APPROVED-DISPATCHED', 'DISPATCHED-EXCEPTION', 'EXCEPTION-CONFIRMED_PAID'],
+          endStyle: 'exception',
+          log: [
+            '1. JP Patent routed to LOCAL_AGENT (Quoted PTO: $950 + Agent: $150 + Service: $150)',
+            '2. MockAgentPtoAdapter returns actual PTO fee $1,070 (+$120 FX move)',
+            '3. Exceeds $25 tolerance -> EXCEPTION + FEE_VARIANCE Ops ticket',
+            '4. PLATFORM_OPS uploads jp-agent-receipt.pdf (ownerType=PTO_TRANSACTION)',
+            '5. POST /ops/exceptions/{id}/resolve {"action":"MANUAL_RECEIPT"}',
+            '6. Transitions to CONFIRMED_PAID; RenewalInvoice bills $1,070 + $150 + $150 = $1,370'
+          ]
+        },
+        lapse: {
+          badge: 'GOLDEN RULE #1: FINANCE GATE BLOCKS LAPSED ASSETS',
+          title: 'Intentional Abandonment (INSTRUCTED_LAPSE)',
+          rule: 'When IP_MANAGER chooses LAPSE on an ESTIMATED order, it enters terminal state INSTRUCTED_LAPSE. Any subsequent call to POST /api/v1/renewals/{id}/approve is rejected with 409 Conflict.',
+          chips: ['InstructRenewalCommand (LAPSE)', 'Terminal State', 'Approve() throws 409 Conflict', 'Audit: RENEWAL_INSTRUCTED_LAPSE'],
+          states: ['ESTIMATED', 'INSTRUCTED_LAPSE'],
+          edges: ['ESTIMATED-INSTRUCTED_LAPSE'],
+          endStyle: 'normal',
+          log: [
+            '1. Verified DocketEvent creates ESTIMATED RenewalOrder',
+            '2. IP_MANAGER POST /api/v1/renewals/{id}/instruct {"decision":"LAPSE"}',
+            '3. RenewalOrder transitions to terminal INSTRUCTED_LAPSE',
+            '4. AuditSaveChangesInterceptor records RENEWAL_INSTRUCTED_LAPSE in ops.audit_entries',
+            '5. Zero funds move; Finance approval attempts return 409 Conflict'
+          ]
+        }
+      };
+
+      var allSmStates = ['ESTIMATED', 'INSTRUCTED_PAY', 'INSTRUCTED_LAPSE', 'APPROVED', 'DISPATCHED', 'AWAITING_CONFIRMATION', 'EXCEPTION', 'CONFIRMED_PAID'];
+      var allSmEdges = [
+        'ESTIMATED-INSTRUCTED_PAY', 'ESTIMATED-INSTRUCTED_LAPSE', 'INSTRUCTED_PAY-APPROVED',
+        'APPROVED-DISPATCHED', 'DISPATCHED-AWAITING_CONFIRMATION', 'AWAITING_CONFIRMATION-CONFIRMED_PAID',
+        'DISPATCHED-EXCEPTION', 'AWAITING_CONFIRMATION-EXCEPTION', 'EXCEPTION-APPROVED', 'EXCEPTION-CONFIRMED_PAID'
+      ];
+      var smAnimTimer = null;
+
+      function runSmScenario(key) {
+        if (smAnimTimer) {
+          clearInterval(smAnimTimer);
+          smAnimTimer = null;
+        }
+
+        var sc = smScenarios[key];
+        allSmStates.forEach(function (st) {
+          var el = document.getElementById('smnode-' + st);
+          el.classList.remove('visited', 'current', 'exception-state', 'awaiting-state');
+        });
+        allSmEdges.forEach(function (ed) {
+          var el = document.getElementById('smedge-' + ed);
+          el.classList.remove('done', 'active', 'error-edge');
+        });
+
+        document.getElementById('smBadge').textContent = sc.badge;
+        document.getElementById('smTitle').textContent = sc.title;
+        document.getElementById('smGoldenRule').textContent = sc.rule;
+        document.getElementById('smChips').innerHTML = sc.chips.map(function (c) {
+          var cls = sc.endStyle === 'exception' ? 'chip err' : (sc.endStyle === 'awaiting' ? 'chip rule' : 'chip sql');
+          return '<span class="' + cls + '">' + c + '</span>';
+        }).join('');
+
+        var step = 0;
+        var logEl = document.getElementById('smTransitionLog');
+        logEl.textContent = '';
+
+        function tick() {
+          if (step < sc.states.length) {
+            allSmStates.forEach(function (st) {
+              document.getElementById('smnode-' + st).classList.remove('current');
+            });
+            var stName = sc.states[step];
+            var nodeEl = document.getElementById('smnode-' + stName);
+            nodeEl.classList.add('visited', 'current');
+            if (stName === 'EXCEPTION') nodeEl.classList.add('exception-state');
+            if (stName === 'AWAITING_CONFIRMATION' && sc.endStyle === 'awaiting') nodeEl.classList.add('awaiting-state');
+
+            if (step > 0) {
+              var prev = sc.states[step - 1];
+              var directEdge = document.getElementById('smedge-' + prev + '-' + stName);
+              if (directEdge) {
+                directEdge.classList.add(stName === 'EXCEPTION' ? 'error-edge' : 'active');
+              }
+            }
+          }
+
+          if (step < sc.log.length) {
+            logEl.textContent += (step === 0 ? '' : '\n') + sc.log[step];
+          }
+
+          step++;
+          if (step >= Math.max(sc.states.length, sc.log.length)) {
+            clearInterval(smAnimTimer);
+            smAnimTimer = null;
+            sc.edges.forEach(function (eId) {
+              var edge = document.getElementById('smedge-' + eId);
+              if (edge) {
+                edge.classList.remove('active');
+                edge.classList.add(eId.indexOf('EXCEPTION') !== -1 && sc.endStyle === 'exception' ? 'error-edge' : 'done');
+              }
+            });
+          }
+        }
+
+        tick();
+        smAnimTimer = setInterval(tick, 520);
+      }
+
+      Array.prototype.slice.call(document.querySelectorAll('#smScenarioBar [data-sm]')).forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          Array.prototype.slice.call(document.querySelectorAll('#smScenarioBar [data-sm]')).forEach(function (b) {
+            b.classList.remove('active-scenario');
+          });
+          btn.classList.add('active-scenario');
+          runSmScenario(btn.getAttribute('data-sm'));
+        });
+      });
+
+      runSmScenario('happy');
+
+      // -----------------------------------------------------------------------
+      // 3. Clean Architecture Rings & Bounded Contexts Explorer
+      // -----------------------------------------------------------------------
+      var layersData = {
+        domain: {
+          title: '1. Domain Layer (Innermost Core)',
+          allowed: 'Pure .NET 11 BCL + IpPlatform.BuildingBlocks.Domain ONLY (zero NuGet packages).',
+          forbidden: 'EF Core, Npgsql, MassTransit, ASP.NET Core, MediatR, FluentValidation, Azure SDKs, SSH.NET, float/double properties.',
+          test: 'DependencyRuleTests.DomainLayers_HaveNoFrameworkOrOuterLayerDependencies + BuildingBlocksDomain_HasZeroExternalAssemblyDependencies'
+        },
+        app: {
+          title: '2. Application Layer (Use Cases & Ports)',
+          allowed: 'Own module Domain + BuildingBlocks.Domain/Application + MediatR + FluentValidation.',
+          forbidden: 'EF Core, Npgsql, MassTransit, ASP.NET Core, Azure.Storage.Blobs, SSH.NET, any Infrastructure or Host.Api assembly.',
+          test: 'DependencyRuleTests.ApplicationLayers_HaveNoInfrastructureOrHostDependencies + DomainAndApplication_DoNotExposeFloatOrDoubleProperties'
+        },
+        infra: {
+          title: '3. Infrastructure Layer (Adapters)',
+          allowed: 'Own module Application & Domain + BuildingBlocks + EF Core 11 (Npgsql), MassTransit, Azure.Storage.Blobs, Azure.Identity, SSH.NET.',
+          forbidden: 'Referencing ANY other Bounded Context (Tenancy, Docketing, Payments, OpsAudit are mutually isolated).',
+          test: 'DependencyRuleTests.{Tenancy,Docketing,Payments,OpsAudit}Module_DoesNotDependOnOtherModules (30 NetArchTest assertions)'
+        },
+        host: {
+          title: '4. Host.Api (Composition Root & Minimal APIs)',
+          allowed: 'Wires DI across modules, RequestContextMiddleware, ExceptionHandlingMiddleware, MassTransit, OutboxRelayWorker, and HealthChecks.',
+          forbidden: 'Domain business rules or direct DbContext mutations inside Minimal API lambdas.',
+          test: 'backend/src/Host.Api/Program.cs + Endpoints/{Health,Tenancy,Docketing,Payments}Endpoints.cs'
+        }
+      };
+
+      function renderLayer(key) {
+        var d = layersData[key];
+        document.getElementById('layerDetailCard').innerHTML =
+          '<h4 style="color:var(--accent);margin-bottom:0.35rem;">' + d.title + '</h4>' +
+          '<p style="margin:0 0 0.4rem;font-size:0.8rem;"><strong>Allowed:</strong> ' + d.allowed + '</p>' +
+          '<p style="margin:0 0 0.4rem;font-size:0.8rem;color:var(--text-muted);"><strong>Forbidden:</strong> ' + d.forbidden + '</p>' +
+          '<div class="chip sql" style="font-size:0.72rem;word-break:break-word;">' + d.test + '</div>';
+      }
+
+      Array.prototype.slice.call(document.querySelectorAll('.arch-ring')).forEach(function (ring) {
+        ring.addEventListener('click', function () {
+          renderLayer(ring.getAttribute('data-layer'));
+        });
+      });
+      renderLayer('domain');
+
+      var bcData = {
+        Tenancy: {
+          schema: 'tenancy',
+          brd: 'BR-01, BR-08',
+          folder: 'backend/src/Modules/Tenancy/',
+          ui: 'OnboardingPageComponent (/onboarding)',
+          aggregates: ['Tenant', 'Subscription ($500/mo STANDARD = 50,000 minor units)', 'SoftwareInvoice + InvoiceLineItem', 'BillingCycle, PaymentMethodSummary (VOs)'],
+          useCases: ['OnboardTenantCommand (SYSTEM role)', 'GetInvoicesQuery (COMPANY_ADMIN, FINANCE_APPROVER)', 'TenantOnboardedIntegrationEvent'],
+          tables: ['tenancy.tenants', 'tenancy.subscriptions', 'tenancy.software_invoices', 'tenancy.invoice_line_items', 'tenancy.outbox_messages'],
+          adapters: ['TenancyDbContext (HasQueryFilter)', 'TenantRepository, SubscriptionRepository, SoftwareInvoiceRepository', 'TenancyUnitOfWork']
+        },
+        Docketing: {
+          schema: 'docketing',
+          brd: 'BR-02, BR-09',
+          folder: 'backend/src/Modules/Docketing/',
+          ui: 'PortfolioPageComponent (/portfolio)',
+          aggregates: ['IpAsset (PATENT, TRADEMARK)', 'DocketEvent (UNVERIFIED -> VERIFIED)', 'DocumentAttachment (%PDF-, SHA-256)', 'DeterministicDeadlineCalculator, JurisdictionCode, DeadlineWindow, RuleVersion'],
+          useCases: ['CreateAssetCommand (IP_MANAGER)', 'VerifyDocketEventCommand (IP_MANAGER)', 'UploadDocumentCommand, DownloadDocumentQuery', 'ListAssetsQuery, RollOverDocketCommand'],
+          tables: ['docketing.ip_assets', 'docketing.docket_events', 'docketing.document_attachments', 'docketing.outbox_messages'],
+          adapters: ['DocketingDbContext (HasQueryFilter)', 'AzureBlobStorageService (Azurite / Azure Blob)', 'DocumentAttachmentRecorder', 'RenewalConfirmedConsumer']
+        },
+        Payments: {
+          schema: 'payments',
+          brd: 'BR-03, BR-04, BR-05, BR-06, BR-08',
+          folder: 'backend/src/Modules/Payments/',
+          ui: 'RenewalsPageComponent (/renewals) & OpsPageComponent (/ops)',
+          aggregates: ['RenewalOrder (5 Golden Rules state machine)', 'PtoTransaction', 'RenewalInvoice + RenewalInvoiceLineItem', 'FeeBreakdown, IdempotencyKey, FeeScheduleCalculator'],
+          useCases: ['CreateRenewalOrderFromDocketCommand', 'InstructRenewalCommand, ApproveRenewalCommand', 'DispatchRenewalCommand, DispatchBulkBatchCommand', 'CheckPtoStatusCommand, ReconcileReceiptCommand, ResolveExceptionCommand'],
+          tables: ['payments.renewal_orders', 'payments.pto_transactions', 'payments.renewal_invoices', 'payments.renewal_invoice_line_items', 'payments.outbox_messages'],
+          adapters: ['PaymentsDbContext (HasQueryFilter)', 'MockApiPtoAdapter, MockBulkPtoAdapter (SSH.NET), MockAgentPtoAdapter', 'DocketEventVerifiedConsumer, RenewalApprovedConsumer, CheckPtoStatusConsumer']
+        },
+        OpsAudit: {
+          schema: 'ops',
+          brd: 'BR-07, Golden Rule #4',
+          folder: 'backend/src/Modules/OpsAudit/',
+          ui: 'OpsPageComponent (/ops)',
+          aggregates: ['AuditEntry (insert-only, zero mutators)', 'ExceptionTicket (OPEN -> RESOLVED)', 'ActorContext, SlaPriorityCalculator (CRITICAL <= 7d .. LOW > 60d)'],
+          useCases: ['ListExceptionsQuery', 'IAuditEntryWriter (BuildingBlocks port)', 'IExceptionTicketService (BuildingBlocks port)'],
+          tables: ['ops.audit_entries (trg_audit_entries_immutable)', 'ops.exception_tickets'],
+          adapters: ['OpsAuditDbContext', 'SqlAuditEntryWriter (same-transaction SQL insert)', 'ExceptionTicketService, ExceptionTicketRepository']
+        }
+      };
+
+      function renderBc(name) {
+        var b = bcData[name];
+        function listHtml(items) {
+          return '<ul class="clean-list">' + items.map(function (i) { return '<li><code>' + i + '</code></li>'; }).join('') + '</ul>';
+        }
+        document.getElementById('bcDetailPanel').innerHTML =
+          '<h3><span class="step-pill">SCHEMA: ' + b.schema + '</span> <span>' + name + ' Bounded Context (' + b.brd + ')</span></h3>' +
+          '<p style="margin:0.2rem 0 0.6rem;font-size:0.82rem;color:var(--text-muted);">Folder: <code>' + b.folder + '</code> &middot; Angular 22 View: <code>' + b.ui + '</code></p>' +
+          '<div class="bc-grid">' +
+            '<div class="mini-panel"><h4>Domain Aggregates &amp; VOs</h4>' + listHtml(b.aggregates) + '</div>' +
+            '<div class="mini-panel"><h4>Application Commands &amp; Queries</h4>' + listHtml(b.useCases) + '</div>' +
+            '<div class="mini-panel"><h4>PostgreSQL 16 Tables</h4>' + listHtml(b.tables) + '</div>' +
+            '<div class="mini-panel"><h4>Infrastructure &amp; Messaging</h4>' + listHtml(b.adapters) + '</div>' +
+          '</div>';
+      }
+
+      Array.prototype.slice.call(document.querySelectorAll('#bcTabs [data-bc]')).forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          Array.prototype.slice.call(document.querySelectorAll('#bcTabs [data-bc]')).forEach(function (b) {
+            b.classList.remove('active-scenario');
+          });
+          btn.classList.add('active-scenario');
+          renderBc(btn.getAttribute('data-bc'));
+        });
+      });
+      renderBc('Tenancy');
+
+      // -----------------------------------------------------------------------
+      // 4. Local Docker Compose vs. Azure / AKS Live Toggle
+      // -----------------------------------------------------------------------
+      var parityItems = [
+        {
+          concern: 'Relational Database',
+          localTitle: 'PostgreSQL 16 Container',
+          localDetail: 'ip-platform-postgres (postgres:16-alpine) on localhost:5432 with auto-migrations in Development.',
+          localConfig: 'infra/docker-compose.yml -> ConnectionStrings:DefaultConnection',
+          aksTitle: 'Azure Database for PostgreSQL Flexible Server 16',
+          aksDetail: 'Delegated VNet subnet snet-postgres (10.40.16.0/24), public_network_access_enabled=false, 14-day backups, SSL Mode=Require.',
+          aksConfig: 'infra/terraform/main.tf -> azurerm_postgresql_flexible_server.main'
+        },
+        {
+          concern: 'Async Message Broker',
+          localTitle: 'RabbitMQ 3 Management Container',
+          localDetail: 'ip-platform-rabbitmq (:5672 AMQP / :15672 UI) consuming queue renewals-dispatch via MassTransit.',
+          localConfig: 'Program.cs -> RabbitMq:Host=localhost',
+          aksTitle: 'Azure Service Bus Premium (Private Link)',
+          aksDetail: 'pe-sb Private Endpoint, local_auth_enabled=false, dead-lettering enabled (max_delivery_count=5) on renewals-dispatch.',
+          aksConfig: 'azurerm_servicebus_namespace.main + values.yaml (AzureServiceBus)'
+        },
+        {
+          concern: 'PDF Document Storage (BR-09)',
+          localTitle: 'Azurite Blob Emulator',
+          localDetail: 'ip-platform-azurite (:10000) with UseDevelopmentStorage=true auto-creating private container ip-documents.',
+          localConfig: 'DocketingModuleExtensions.cs -> AzureBlob:ConnectionString',
+          aksTitle: 'Azure Blob Storage ZRS (Workload Identity)',
+          aksDetail: 'pe-blob Private Endpoint, shared_access_key_enabled=false, DefaultAzureCredential + Storage Blob Data Contributor.',
+          aksConfig: 'api-deployment.yaml -> AzureBlob__AccountName (CreateContainer=false)'
+        },
+        {
+          concern: 'Bulk PTO SFTP Drop (BR-05)',
+          localTitle: 'atmoz/sftp Container',
+          localDetail: 'ip-platform-sftp on localhost:2222 (/upload) receiving USPTO-<timestamp>.csv batches via SSH.NET.',
+          localConfig: 'appsettings.json -> Sftp:Host=localhost, Port=2222',
+          aksTitle: 'Managed SFTP / AKS Sandbox Target',
+          aksDetail: 'Configured via Sftp__* environment settings without code changes in MockBulkPtoAdapter.',
+          aksConfig: 'PaymentsModuleExtensions.cs -> SftpOptions'
+        },
+        {
+          concern: 'Identity & Secret Management',
+          localTitle: 'appsettings.Development.json & .env',
+          localDetail: 'Local non-sensitive dev defaults + DevRoleSwitcherComponent header banner in Angular 22.',
+          localConfig: 'infra/.env.example + environment.development.ts',
+          aksTitle: 'Azure Key Vault CSI + AKS Workload Identity',
+          aksDetail: 'Zero static secrets: Federated OIDC ServiceAccount token mounts ConnectionStrings--DefaultConnection via SecretProviderClass.',
+          aksConfig: 'templates/secretproviderclass.yaml + serviceaccount.yaml'
+        },
+        {
+          concern: 'Compute & Autoscaling',
+          localTitle: 'dotnet run (:5080) + ng serve (:4200)',
+          localDetail: 'Single-process modular monolith + Angular CLI dev server with live reload.',
+          localConfig: 'README.md -> Running Locally',
+          aksTitle: 'AKS Non-Root Pods (UID 1654) + KEDA ScaledObject',
+          aksDetail: 'KEDA TriggerAuthentication (azure-workload) scales ip-platform-api from 2 to 10 replicas when renewals-dispatch > 10 msgs.',
+          aksConfig: 'templates/keda-scaledobject.yaml + api-deployment.yaml'
+        }
+      ];
+
+      var parityGrid = document.getElementById('parityGrid');
+      var envLocalBtn = document.getElementById('envLocalBtn');
+      var envAksBtn = document.getElementById('envAksBtn');
+
+      function renderParity(mode) {
+        var isAks = mode === 'aks';
+        envLocalBtn.classList.toggle('active', !isAks);
+        envAksBtn.classList.toggle('active', isAks);
+
+        parityGrid.innerHTML = parityItems.map(function (item) {
+          var title = isAks ? item.aksTitle : item.localTitle;
+          var detail = isAks ? item.aksDetail : item.localDetail;
+          var cfg = isAks ? item.aksConfig : item.localConfig;
+          var chipCls = isAks ? 'chip' : 'chip sql';
+          return (
+            '<div class="parity-card morphing">' +
+              '<div class="parity-concern">' + item.concern + '</div>' +
+              '<div class="parity-service">' + title + '</div>' +
+              '<p class="parity-detail">' + detail + '</p>' +
+              '<span class="' + chipCls + '">' + cfg + '</span>' +
+            '</div>'
+          );
+        }).join('');
+
+        setTimeout(function () {
+          Array.prototype.slice.call(parityGrid.querySelectorAll('.parity-card')).forEach(function (c) {
+            c.classList.remove('morphing');
+          });
+        }, 280);
+      }
+
+      envLocalBtn.addEventListener('click', function () { renderParity('local'); });
+      envAksBtn.addEventListener('click', function () { renderParity('aks'); });
+      renderParity('local');
+
+      // Active sidebar highlight on link click
+      var navLinks = Array.prototype.slice.call(document.querySelectorAll('.nav-link'));
+      navLinks.forEach(function (link) {
+        link.addEventListener('click', function () {
+          navLinks.forEach(function (l) { l.classList.remove('active'); });
+          link.classList.add('active');
+          sidebar.classList.remove('open');
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
