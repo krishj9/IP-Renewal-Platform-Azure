@@ -110,6 +110,20 @@ Open **[http://localhost:4200](http://localhost:4200)**.
 
 > **Clean Teardown:** Run `docker compose -f infra/docker-compose.yml down` to stop containers (add `-v` to wipe local PostgreSQL, Azurite, and SFTP volumes).
 
+### Running in Local Kubernetes (Minikube)
+Prefer testing in a local cluster? Build the images inside Minikube and deploy the self-contained manifest [`infra/k8s/local-minikube.yaml`](infra/k8s/local-minikube.yaml) (all 4 backing services + API + Nginx SPA, no Azure account required):
+
+```bash
+minikube start --driver=docker --cpus=4 --memory=6144
+eval $(minikube -p minikube docker-env)
+docker build -f backend/src/Host.Api/Dockerfile -t ip-platform-api:local backend
+docker build -f frontend/Dockerfile -t ip-platform-web:local frontend
+kubectl apply -f infra/k8s/local-minikube.yaml
+kubectl -n ip-platform-local port-forward svc/ip-platform-web 8080:8080
+```
+
+See the full walkthrough (readiness checks, RabbitMQ UI, SFTP inspection, smoke test, and teardown) in **[04 — Running Locally in Kubernetes (Minikube)](docs/guides/04-local-kubernetes-minikube.md)**.
+
 ---
 
 ## Take the 2-Minute Interactive Tour (Break a PTO Payment on Purpose!)
@@ -188,6 +202,7 @@ GitHub's code viewer displays raw HTML source for `.html` files in a repo, so vi
   1. **[01 — Developer Quickstart Guide](docs/guides/01-developer-quickstart.md)** — Local Docker setup, EF Core 11 migrations, dev role-switcher tour, and test commands.
   2. **[02 — API & Domain Cookbook (`BR-01`–`BR-09`)](docs/guides/02-api-and-domain-cookbook.md)** — Copy-paste `curl` recipes, sample JSON responses, fee table, and Mock PTO chaos modes.
   3. **[03 — Azure / AKS Deployment Runbook](docs/guides/03-azure-aks-deployment-runbook.md)** — Private Link VNet topology, Terraform, Helm, Workload Identity, Key Vault CSI, KEDA scaling, and GitHub Actions OIDC ([`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml)).
+  4. **[04 — Local Kubernetes (Minikube) Guide](docs/guides/04-local-kubernetes-minikube.md)** — Deploy the full stack into Minikube using [`infra/k8s/local-minikube.yaml`](infra/k8s/local-minikube.yaml).
 - **Specs & Delivery Plans**
   - [Domain Primer & Plain-English BRD](docs/ip_platform_domain_primer_and_brd.md) · [MVP Solution Architecture Document (SAD)](docs/ip_platform_mvp_sad.md) · [Vertical-Slice Plans (`docs/plans/`)](docs/plans/)
 

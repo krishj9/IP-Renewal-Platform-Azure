@@ -1,0 +1,341 @@
+# Local Kubernetes (Minikube) manifest for the IP & Trademark Management MVP.
+# Deploys all 4 backing services (PostgreSQL 16, RabbitMQ 3, Azurite, Mock SFTP)
+# plus ip-platform-api (.NET 11) and ip-platform-web (Angular 22 + Nginx).
+#
+# Usage (after building ip-platform-api:local and ip-platform-web:local in Minikube):
+#   kubectl apply -f infra/k8s/local-minikube.yaml
+#   kubectl -n ip-platform-local get pods -w
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ip-platform-local
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: ip-platform-local
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: ip_platform
+            - name: POSTGRES_USER
+              value: ip_user
+            - name: POSTGRES_PASSWORD
+              value: ip_local_dev_password
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U ip_user -d ip_platform"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: ip-platform-local
+spec:
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+      targetPort: 5432
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rabbitmq
+  namespace: ip-platform-local
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: rabbitmq
+  template:
+    metadata:
+      labels:
+        app: rabbitmq
+    spec:
+      containers:
+        - name: rabbitmq
+          image: rabbitmq:3-management-alpine
+          ports:
+            - name: amqp
+              containerPort: 5672
+            - name: mgmt
+              containerPort: 15672
+          env:
+            - name: RABBITMQ_DEFAULT_USER
+              value: guest
+            - name: RABBITMQ_DEFAULT_PASS
+              value: guest
+          readinessProbe:
+            exec:
+              command: ["rabbitmq-diagnostics", "-q", "ping"]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbitmq
+  namespace: ip-platform-local
+spec:
+  selector:
+    app: rabbitmq
+  ports:
+    - name: amqp
+      port: 5672
+      targetPort: 5672
+    - name: mgmt
+      port: 15672
+      targetPort: 15672
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: azurite
+  namespace: ip-platform-local
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: azurite
+  template:
+    metadata:
+      labels:
+        app: azurite
+    spec:
+      containers:
+        - name: azurite
+          image: mcr.microsoft.com/azure-storage/azurite:latest
+          args: ["azurite", "--blobHost", "0.0.0.0", "--queueHost", "0.0.0.0", "--tableHost", "0.0.0.0", "--location", "/data"]
+          ports:
+            - name: blob
+              containerPort: 10000
+            - name: queue
+              containerPort: 10001
+            - name: table
+              containerPort: 10002
+          readinessProbe:
+            tcpSocket:
+              port: 10000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: azurite
+  namespace: ip-platform-local
+spec:
+  selector:
+    app: azurite
+  ports:
+    - name: blob
+      port: 10000
+      targetPort: 10000
+    - name: queue
+      port: 10001
+      targetPort: 10001
+    - name: table
+      port: 10002
+      targetPort: 10002
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sftp
+  namespace: ip-platform-local
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sftp
+  template:
+    metadata:
+      labels:
+        app: sftp
+    spec:
+      containers:
+        - name: sftp
+          image: atmoz/sftp:latest
+          args: ["pto_bulk:pto_local_pass:1001:1001:upload"]
+          ports:
+            - containerPort: 22
+          readinessProbe:
+            tcpSocket:
+              port: 22
+            initialDelaySeconds: 5
+            periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sftp
+  namespace: ip-platform-local
+spec:
+  selector:
+    app: sftp
+  ports:
+    - port: 2222
+      targetPort: 22
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ip-platform-api
+  namespace: ip-platform-local
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ip-platform-api
+  template:
+    metadata:
+      labels:
+        app: ip-platform-api
+    spec:
+      containers:
+        - name: api
+          image: ip-platform-api:local
+          imagePullPolicy: Never
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: Development
+            - name: Database__ApplyMigrationsOnStartup
+              value: "true"
+            - name: ConnectionStrings__DefaultConnection
+              value: "Host=postgres;Port=5432;Database=ip_platform;Username=ip_user;Password=ip_local_dev_password"
+            - name: RabbitMq__Host
+              value: rabbitmq
+            - name: RabbitMq__Port
+              value: "5672"
+            - name: RabbitMq__Username
+              value: guest
+            - name: RabbitMq__Password
+              value: guest
+            # Well-known public Azurite emulator connection string pointing to in-cluster Service `azurite`.
+            - name: AzureBlob__ConnectionString
+              value: "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;"
+            - name: AzureBlob__ContainerName
+              value: ip-documents
+            - name: AzureBlob__CreateContainerIfNotExists
+              value: "true"
+            - name: Sftp__Host
+              value: sftp
+            - name: Sftp__Port
+              value: "2222"
+            - name: Sftp__Username
+              value: pto_bulk
+            - name: Sftp__Password
+              value: pto_local_pass
+            - name: Sftp__UploadDirectory
+              value: /upload
+            - name: Cors__AllowedOrigins__0
+              value: "http://localhost:8080"
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 200m
+              memory: 384Mi
+            limits:
+              cpu: 1000m
+              memory: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ip-platform-api
+  namespace: ip-platform-local
+spec:
+  selector:
+    app: ip-platform-api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ip-platform-web
+  namespace: ip-platform-local
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ip-platform-web
+  template:
+    metadata:
+      labels:
+        app: ip-platform-web
+    spec:
+      containers:
+        - name: web
+          image: ip-platform-web:local
+          imagePullPolicy: Never
+          ports:
+            - name: http
+              containerPort: 8080
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ip-platform-web
+  namespace: ip-platform-local
+spec:
+  type: NodePort
+  selector:
+    app: ip-platform-web
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
