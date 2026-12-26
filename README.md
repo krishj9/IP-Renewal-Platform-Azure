@@ -6,13 +6,13 @@
 ![MassTransit](https://img.shields.io/badge/Messaging-MassTransit_(RabbitMQ_%7C_Azure_Service_Bus)-00A4EF?style=flat-square)
 ![Azure AKS](https://img.shields.io/badge/Cloud-Azure_AKS_%2B_Terraform_%2B_Helm_%2B_KEDA-0078D4?style=flat-square&logo=microsoftazure)
 ![Tests](https://img.shields.io/badge/Tests-137_Passing_(Unit_%2B_NetArchTest_%2B_Testcontainers)-10B981?style=flat-square)
-[![Live Architecture Portal](https://img.shields.io/badge/Live_Portal-GitHub_Pages_%E2%86%92-38BDF8?style=flat-square)](https://krishj9.github.io/IP-Renewal-Platform-Azure/interactive/)
+[![Complete Project Handbook](https://img.shields.io/badge/Project_Handbook-GitHub_Pages_%E2%86%92-38BDF8?style=flat-square)](https://krishj9.github.io/IP-Renewal-Platform-Azure/interactive/)
 
 > A **reference architecture and learning prototype** demonstrating a multi-tenant **Modular Monolith** modeled on the IP & trademark renewal domain—where missed deadlines lose rights and double-retrying a timeout causes duplicate charges. Built end-to-end with **.NET 11**, **Clean Architecture**, **Domain-Driven Design (DDD)**, **Angular 22 Signal Forms**, **Transactional Outbox**, and **Local Docker Compose ↔ Azure/AKS** parity.
 >
 > *Disclaimer: This repository is a non-commercial educational/reference implementation using simulated Patent & Trademark Offices (Mock PTOs) and mock payment tokens. It is **not** a commercial product, SaaS offering, or competitor to businesses operating in the IP management industry.*
 
-[![End-to-End Renewal Execution Pipeline — Click to Open Interactive Portal](docs/assets/architecture-flow.svg)](https://krishj9.github.io/IP-Renewal-Platform-Azure/interactive/)
+[![End-to-End Renewal Execution Pipeline — Click to Open Complete Project Handbook](docs/assets/architecture-flow.svg)](https://krishj9.github.io/IP-Renewal-Platform-Azure/interactive/)
 
 ---
 
@@ -22,7 +22,7 @@
 - **Modern .NET 11 & Angular 22 Implementation** — Pure zero-dependency Domain layer, integer minor-unit `Money` Value Objects (zero `float`/`double` allowed anywhere), MediatR CQRS-lite, EF Core 11 fail-closed tenant query filters, and Angular 22 Standalone Components with `@angular/forms/signals`.
 - **Simulated Failure Modes Across 3 Mock PTO Channels** — Toggle deterministic failure modes live in the UI (`TIMEOUT`, `HTTP_500`, `INSUFFICIENT_FUNDS`, `PARTIAL_FAIL`, `FEE_VARIANCE`) across **Instant REST**, **Bulk CSV over SFTP**, and **Foreign Local Agent** adapters—then triage exceptions in an SLA-ranked Operations Queue.
 - **Local Docker Compose to Azure/AKS Parity** — Runs entirely locally via Docker Compose (`PostgreSQL 16`, `RabbitMQ`, `Azurite`, `atmoz/sftp`) with companion Terraform, Helm, Workload Identity (zero static secrets), Private Link, and KEDA queue-depth autoscaling manifests for Azure/AKS.
-- **Interactive Architecture Portal** — [GitHub Pages portal](https://krishj9.github.io/IP-Renewal-Platform-Azure/interactive/) (or open `docs/interactive/index.html` locally offline) for step-by-step request tracing, a payment state-machine simulator, and a Local ↔ Azure/AKS architecture toggle.
+- **One-Stop Project Architecture Handbook** — [GitHub Pages handbook](https://krishj9.github.io/IP-Renewal-Platform-Azure/interactive/) (or open `docs/interactive/index.html` locally offline / Print to PDF) covering the entire project in one shareable file: design philosophy, overall architecture, all 4 bounded contexts, 19 aggregates, domain & integration events, 29 tables, 41 endpoints, and Local ↔ Minikube ↔ Azure/AKS parity.
 - **Structured Agentic Delivery Workflow (`.agents/`)** — Includes a 5-stage engineering loop (`01-planner` → `02-builder` → `03-reviewer` → `04-qa` → `05-deployer`) and 44 `NetArchTest` fitness tests that prevent architectural drift, PCI raw-PAN exposure, and crypto package leaks automatically.
 
 ---
@@ -155,7 +155,7 @@ The top **`DEV MODE` Role Switcher** banner in the Angular 22 app lets you hot-s
 
 ## Modular Monolith Structure & Bounded Contexts
 
-Four strictly isolated Bounded Contexts share zero cross-module code references (verified by 30 `NetArchTest` rules) and communicate exclusively through shared `BuildingBlocks` contracts and MassTransit integration events:
+Four strictly isolated Bounded Contexts share zero cross-module code references (verified by 44 `NetArchTest` rules) and communicate exclusively through shared `BuildingBlocks` contracts and MassTransit integration events:
 
 | Bounded Context | PostgreSQL Schema | Core Aggregates & Services | Angular 22 Route |
 | :--- | :--- | :--- | :--- |
@@ -172,7 +172,7 @@ Four strictly isolated Bounded Contexts share zero cross-module code references 
 │   │   ├── BuildingBlocks/             # Pure Domain Money VO, Outbox, UoW, Audit Interceptor
 │   │   ├── Modules/                    # Tenancy | Docketing | Payments | OpsAudit (Domain/App/Infra)
 │   │   └── Host.Api/                   # Minimal APIs, Middleware, MassTransit, OutboxRelayWorker
-│   └── tests/                          # UnitTests (39) + ArchitectureTests (30) + Testcontainers (14)
+│   └── tests/                          # UnitTests (62) + ArchitectureTests (44) + Testcontainers (22)
 ├── frontend/                           # Angular 22 Standalone Components, Signal Forms, Vitest (9)
 ├── infra/
 │   ├── docker-compose.yml              # PostgreSQL 16 + RabbitMQ + Azurite + atmoz/sftp
@@ -180,24 +180,25 @@ Four strictly isolated Bounded Contexts share zero cross-module code references 
 │   ├── helm/ip-platform/               # Non-root pods, Key Vault CSI, Workload Identity, KEDA
 │   └── scripts/deploy-azure.sh         # One-command Terraform + ACR buildx + Helm rollout
 ├── docs/
-│   ├── architecture/                   # As-Built Core LLD + Payment Rails & BAI2 Specification
-│   ├── interactive/index.html          # Offline Interactive Architecture & State Machine Portal
-│   ├── guides/                         # Quickstart, curl Cookbook, and Azure/AKS Runbook
-│   └── plans/                          # Vertical-slice engineering plans (Slices 0–4)
+│   ├── architecture/                   # As-Built Core LLD (.md + .html SVGs) & Payment Rails Spec
+│   ├── interactive/index.html          # One-Stop Complete Project Architecture Handbook (offline & print-ready)
+│   ├── guides/                         # Quickstart, curl Cookbook, Azure/AKS & Minikube Runbooks
+│   └── plans/                          # Vertical-slice engineering plans (Slices 0–8)
 └── .agents/                            # Rules & 5-gate agentic skills (Planner -> Deployer)
 ```
 
 ---
 
-## Interactive Portal & Deep-Dive Documentation
+## Project Handbook & Deep-Dive Documentation
 
 GitHub's code viewer displays raw HTML source for `.html` files in a repo, so view them via **GitHub Pages** (auto-published by [`.github/workflows/pages.yml`](.github/workflows/pages.yml) once **Settings → Pages → Source: GitHub Actions** is enabled) or open them locally after cloning (`open docs/interactive/index.html`):
 
-- **[Interactive Architecture Portal](https://krishj9.github.io/IP-Renewal-Platform-Azure/interactive/)**
-  - **9-Step Interactive Request Flow** (`Prev` / `Next` / clickable nodes) highlighting exact C# files and SQL tables
-  - **Payment State Machine Explorer** (`Happy Path`, `API Timeout`, `Bulk Partial Fail`, `Agent Fee Variance`, `Let Lapse`)
-  - **Interactive Clean Architecture Rings & Bounded Context Explorer**
-  - **Local Docker Compose ↔ Azure / AKS Parity Toggle** & instant `/` search filter
+- **[Complete Project Architecture Handbook (One-Stop Shareable Guide)](https://krishj9.github.io/IP-Renewal-Platform-Azure/interactive/)**
+  - **Overall Architecture & Design Philosophy** (Modular Monolith, Clean Architecture rings, 5 Golden Rules, 44 `NetArchTest` guardrails, 5-gate delivery loop)
+  - **All 4 Bounded Contexts in Full** (`Tenancy`, `Docketing`, `Payments & Treasury`, `OpsAudit`) with all 19 aggregates, 6 child entities, value objects, and domain services
+  - **Event-Driven Choreography & State Machines** (9 Domain Events, 8 Integration Events, 6 MassTransit Consumers, 7 PTO/Treasury failure scenarios)
+  - **Full Codebase Catalogs & Cloud Parity** (29 PostgreSQL tables, 41 REST endpoints, Angular 22 UI, side-by-side Local Docker ↔ Minikube ↔ Azure/AKS matrix, Print/PDF ready)
+- **[Visual Core System LLD (HTML + 7 SVG Diagrams)](https://krishj9.github.io/IP-Renewal-Platform-Azure/architecture/LLD-core-system.html)** *(or open [`docs/architecture/LLD-core-system.html`](docs/architecture/LLD-core-system.html) locally offline)*
 - **[Developer Onboarding Slide Deck](https://krishj9.github.io/IP-Renewal-Platform-Azure/ip-platform-onboarding-presentation.html)** *(rendered HTML presentation)*
 - **Engineering Guides (`docs/guides/`)**
   1. **[01 — Developer Quickstart Guide](docs/guides/01-developer-quickstart.md)** — Local Docker setup, EF Core 11 migrations, dev role-switcher tour, and test commands.

@@ -509,87 +509,67 @@ curl -s -X POST "$API/api/v1/mocks/rails/CREDIT_CARD_API/mode" \
 ### Recipe 11: Generate & Upload NACHA (`CCD`/`CTX`) and Virtual Card SFTP Batches
 
 ```bash
-# 1. Generate and upload a 94-char NACHA ACH batch (CCD or CTX)
-curl -s -X POST "$API/api/v1/disbursements/nacha/generate" \
+# 1. Generate and upload a 94-char NACHA ACH batch (CCD or CTX) for APPROVED orders
+curl -s -X POST "$API/api/v1/payments/batches/nacha/dispatch" \
   -H "Content-Type: application/json" \
   -H "X-Tenant-Id: $TENANT_ID" \
   -H "X-Actor-Id: fin-1" \
   -H "X-Role: FINANCE_APPROVER" \
   -d '{
     "secCode": "CTX",
-    "entries": [
-      {
-        "paymentInstructionId": "019c0000-0000-7000-8000-000000000101",
-        "receivingDfiRouting": "021000021",
-        "receivingAccountNumber": "1234567890",
-        "receivingCompanyName": "USPTO DEPOSIT ACCOUNT",
-        "amountMinorUnits": 215000,
-        "addendaLines": [
-          "ISA*00*          *00*          *ZZ*IPPLATFORM     *ZZ*USPTO",
-          "RMR*IV*US-3.5YR-001**2150.00"
-        ]
-      }
-    ]
+    "renewalOrderIds": null
   }' | jq .
 
 # 2. Generate and upload a Commercial Virtual Card batch (H/D/T + PGP)
-curl -s -X POST "$API/api/v1/disbursements/virtual-card/generate" \
+curl -s -X POST "$API/api/v1/payments/batches/virtual-card/dispatch" \
   -H "Content-Type: application/json" \
   -H "X-Tenant-Id: $TENANT_ID" \
   -H "X-Actor-Id: fin-1" \
   -H "X-Role: FINANCE_APPROVER" \
   -d '{
-    "entries": [
-      {
-        "paymentInstructionId": "019c0000-0000-7000-8000-000000000102",
-        "vendorName": "EUROPEAN PATENT OFFICE",
-        "exactAmountMinorUnits": 135000,
-        "currency": "USD",
-        "mcc": "9399"
-      }
-    ]
+    "renewalOrderIds": null
   }' | jq .
 
 # 3. List all disbursement batches for the tenant
-curl -s "$API/api/v1/disbursements/batches" \
+curl -s "$API/api/v1/payments/batches" \
   -H "X-Tenant-Id: $TENANT_ID" \
   -H "X-Actor-Id: ops-1" \
   -H "X-Role: PLATFORM_OPS" | jq .
 ```
 
-### Recipe 12: Ingest Bank Functional ACK, NACHA Return, or Virtual Card Settlement
+### Recipe 12: Simulate Inbound Bank Functional ACK, NACHA Return (`799`), or Virtual Card Settlement
 
 ```bash
-export BATCH_ID="<paste-disbursement-batch-id>"
+export BATCH_NUMBER="<paste-batchNumber-from-dispatch>"
 
-# Ingest bank Functional ACK (ACCEPTED or REJECTED -> opens NACHA_SYNTAX_REJECT ticket)
-curl -s -X POST "$API/api/v1/disbursements/ingest-ack" \
+# Simulate PGP-signed bank Functional ACK (fileKind: ACK | NAK | NACHA_RETURN | VCARD_SETTLEMENT)
+curl -s -X POST "$API/api/v1/mocks/bank-sftp/simulate-inbound" \
   -H "Content-Type: application/json" \
   -H "X-Tenant-Id: $TENANT_ID" \
   -H "X-Actor-Id: ops-1" \
   -H "X-Role: PLATFORM_OPS" \
-  -d "{\"batchId\": \"$BATCH_ID\", \"status\": \"ACCEPTED\", \"bankAckReference\": \"ACK-20261229-001\"}" | jq .
+  -d "{\"fileKind\": \"ACK\", \"batchNumber\": \"$BATCH_NUMBER\", \"detail\": \"ODFI syntax check passed.\"}" | jq .
 
-# Ingest NACHA Return File (e.g., R29 Corporate Customer Advises Not Authorized)
-curl -s -X POST "$API/api/v1/disbursements/ingest-returns" \
+# Simulate PGP-signed 94-byte NACHA Return Addenda (799) with R29
+curl -s -X POST "$API/api/v1/mocks/bank-sftp/simulate-inbound" \
   -H "Content-Type: application/json" \
   -H "X-Tenant-Id: $TENANT_ID" \
   -H "X-Actor-Id: ops-1" \
   -H "X-Role: PLATFORM_OPS" \
-  -d "{\"batchId\": \"$BATCH_ID\", \"traceNumber\": \"021000020000001\", \"returnCode\": \"R29\", \"reason\": \"Corporate debit filter reject\"}" | jq .
+  -d "{\"fileKind\": \"NACHA_RETURN\", \"batchNumber\": \"$BATCH_NUMBER\", \"traceOrIdempotencyKey\": \"021000020000001\", \"returnCode\": \"R29\"}" | jq .
 ```
 
 ---
 
 ## 7. Slice 7 Cookbook: Positive Pay Controls & Fail-Closed Cutoff (`PositivePayEndpoints.cs`)
 
-Positive Pay enforces dual-control authorization (`PAY` overrides require `FINANCE_APPROVER` and **reject** the same actor who created/ingested the exception with `409 SEPARATION_OF_DUTIES_VIOLATION`) and fail-closed auto-`RETURN` at `T-15m` before bank cutoff.
+Positive Pay enforces dual-control authorization (`PAY` overrides require `FINANCE_APPROVER` and **reject** the same actor who ingested the exception with `409 SEPARATION_OF_DUTIES_VIOLATION`) and fail-closed auto-`RETURN` at `T-15m` before bank cutoff.
 
-### Recipe 13: Transmit Issue File, Ingest Exception, Decide (`PAY`/`RETURN`) & Enforce Cutoff
+### Recipe 13: Transmit Issue File, Simulate Exception, Decide (`PAY`/`RETURN`) & Enforce Cutoff
 
 ```bash
 # 1. Transmit Positive Pay issue authorization batch (CHECK or ACH_DEBIT_RULE)
-curl -s -X POST "$API/api/v1/controls/positive-pay/issues/transmit" \
+curl -s -X POST "$API/api/v1/payments/positive-pay/issues/transmit" \
   -H "Content-Type: application/json" \
   -H "X-Tenant-Id: $TENANT_ID" \
   -H "X-Actor-Id: fin-1" \
@@ -598,8 +578,8 @@ curl -s -X POST "$API/api/v1/controls/positive-pay/issues/transmit" \
     "items": [
       {
         "instrumentKind": "CHECK",
-        "referenceNumber": "CHK-004912",
-        "payeeOrOriginator": "USPTO DIRECTOR",
+        "serialOrCompanyId": "CHK-004912",
+        "payeeName": "USPTO DIRECTOR",
         "authorizedAmountMinorUnits": 215000,
         "currency": "USD",
         "issueDate": "2026-12-28"
@@ -607,8 +587,8 @@ curl -s -X POST "$API/api/v1/controls/positive-pay/issues/transmit" \
     ]
   }' | jq .
 
-# 2. Ingest an inbound bank Positive Pay exception (CHECK_AMOUNT_MISMATCH / UNAUTHORIZED_ACH_DEBIT)
-curl -s -X POST "$API/api/v1/controls/positive-pay/exceptions/ingest" \
+# 2. Drop PGP-signed inbound Positive Pay exception onto SFTP & ingest
+curl -s -X POST "$API/api/v1/mocks/positive-pay/simulate-exception" \
   -H "Content-Type: application/json" \
   -H "X-Tenant-Id: $TENANT_ID" \
   -H "X-Actor-Id: ops-1" \
@@ -616,29 +596,36 @@ curl -s -X POST "$API/api/v1/controls/positive-pay/exceptions/ingest" \
   -d '{
     "exceptions": [
       {
+        "bankItemReference": "PPAY-ITEM-001",
         "instrumentKind": "CHECK",
-        "presentedReference": "CHK-004912",
-        "presentedPayeeOrOriginator": "USPTO DIRECTOR",
+        "presentedSerialOrCompanyId": "CHK-004912",
+        "presentedPayeeName": "USPTO DIRECTOR",
         "presentedAmountMinorUnits": 295000,
         "currency": "USD",
-        "reasonCode": "CHECK_AMOUNT_MISMATCH",
+        "mismatchReason": "CHECK_AMOUNT_MISMATCH",
         "cutoffAtUtc": "2026-12-29T19:00:00Z"
       }
     ]
   }' | jq .
 
+# List open Positive Pay exceptions
+curl -s "$API/api/v1/ops/positive-pay/exceptions" \
+  -H "X-Tenant-Id: $TENANT_ID" \
+  -H "X-Actor-Id: ops-1" \
+  -H "X-Role: PLATFORM_OPS" | jq .
+
 export PP_EX_ID="<paste-positive-pay-exception-id>"
 
 # 3. Record a dual-control decision (PAY requires FINANCE_APPROVER != ingestor; RETURN allowed by OPS/FINANCE)
-curl -s -X POST "$API/api/v1/controls/positive-pay/exceptions/$PP_EX_ID/decide" \
+curl -s -X POST "$API/api/v1/ops/positive-pay/exceptions/$PP_EX_ID/decide" \
   -H "Content-Type: application/json" \
   -H "X-Tenant-Id: $TENANT_ID" \
   -H "X-Actor-Id: fin-approver-2" \
   -H "X-Role: FINANCE_APPROVER" \
-  -d '{"decision": "RETURN", "rationale": "Presented check amount altered from $2,150.00 to $2,950.00."}' | jq .
+  -d '{"decision": "RETURN", "notes": "Presented check amount altered from $2,150.00 to $2,950.00."}' | jq .
 
 # 4. Run fail-closed T-15m cutoff sweeper (auto-RETURNs any undecided exception within 15 min of bank cutoff)
-curl -s -X POST "$API/api/v1/controls/positive-pay/enforce-cutoff" \
+curl -s -X POST "$API/api/v1/ops/positive-pay/enforce-cutoff" \
   -H "X-Tenant-Id: $TENANT_ID" \
   -H "X-Actor-Id: system-sweeper" \
   -H "X-Role: PLATFORM_OPS" | jq .
