@@ -68,6 +68,8 @@ flowchart LR
 
 ## Up & Running Locally in 60 Seconds
 
+> **Full Setup Guide:** See **[00 — Local Setup Guide (Docker Compose & Minikube)](docs/guides/00-local-setup-guide.md)** for complete step-by-step instructions, port overrides, environment variables, and troubleshooting across both Docker Compose and local Kubernetes (Minikube).
+
 ### Prerequisites
 - [.NET 11 SDK](https://dotnet.microsoft.com/) (`11.0.x`)
 - [Node.js](https://nodejs.org/) (`v22+` / `npm 11+`)
@@ -201,6 +203,7 @@ GitHub's code viewer displays raw HTML source for `.html` files in a repo, so vi
 - **[Visual Core System LLD (HTML + 7 SVG Diagrams)](https://krishj9.github.io/IP-Renewal-Platform-Azure/architecture/LLD-core-system.html)** *(or open [`docs/architecture/LLD-core-system.html`](docs/architecture/LLD-core-system.html) locally offline)*
 - **[Developer Onboarding Slide Deck](https://krishj9.github.io/IP-Renewal-Platform-Azure/ip-platform-onboarding-presentation.html)** *(rendered HTML presentation)*
 - **Engineering Guides (`docs/guides/`)**
+  0. **[00 — Local Setup Guide (Docker Compose & Minikube)](docs/guides/00-local-setup-guide.md)** — Complete side-by-side setup instructions, prerequisites, smoke tests, env vars, and troubleshooting for both Docker Compose and Minikube.
   1. **[01 — Developer Quickstart Guide](docs/guides/01-developer-quickstart.md)** — Local Docker setup, EF Core 11 migrations, dev role-switcher tour, and test commands.
   2. **[02 — API & Domain Cookbook (`BR-01`–`BR-09`)](docs/guides/02-api-and-domain-cookbook.md)** — Copy-paste `curl` recipes, sample JSON responses, fee table, and Mock PTO chaos modes.
   3. **[03 — Azure / AKS Deployment Runbook](docs/guides/03-azure-aks-deployment-runbook.md)** — Private Link VNet topology, Terraform, Helm, Workload Identity, Key Vault CSI, KEDA scaling, and GitHub Actions OIDC ([`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml)).
