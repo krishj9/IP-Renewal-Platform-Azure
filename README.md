@@ -5,7 +5,7 @@
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16_(4_Schemas)-336791?style=flat-square&logo=postgresql)
 ![MassTransit](https://img.shields.io/badge/Messaging-MassTransit_(RabbitMQ_%7C_Azure_Service_Bus)-00A4EF?style=flat-square)
 ![Azure AKS](https://img.shields.io/badge/Cloud-Azure_AKS_%2B_Terraform_%2B_Helm_%2B_KEDA-0078D4?style=flat-square&logo=microsoftazure)
-![Tests](https://img.shields.io/badge/Tests-120_Passing_(Unit_%2B_NetArchTest_%2B_Testcontainers)-10B981?style=flat-square)
+![Tests](https://img.shields.io/badge/Tests-137_Passing_(Unit_%2B_NetArchTest_%2B_Testcontainers)-10B981?style=flat-square)
 [![Live Architecture Portal](https://img.shields.io/badge/Live_Portal-GitHub_Pages_%E2%86%92-38BDF8?style=flat-square)](https://krishj9.github.io/IP-Renewal-Platform-Azure/interactive/)
 
 > A **reference architecture and learning prototype** demonstrating a multi-tenant **Modular Monolith** modeled on the IP & trademark renewal domain—where missed deadlines lose rights and double-retrying a timeout causes duplicate charges. Built end-to-end with **.NET 11**, **Clean Architecture**, **Domain-Driven Design (DDD)**, **Angular 22 Signal Forms**, **Transactional Outbox**, and **Local Docker Compose ↔ Azure/AKS** parity.
@@ -23,7 +23,7 @@
 - **Simulated Failure Modes Across 3 Mock PTO Channels** — Toggle deterministic failure modes live in the UI (`TIMEOUT`, `HTTP_500`, `INSUFFICIENT_FUNDS`, `PARTIAL_FAIL`, `FEE_VARIANCE`) across **Instant REST**, **Bulk CSV over SFTP**, and **Foreign Local Agent** adapters—then triage exceptions in an SLA-ranked Operations Queue.
 - **Local Docker Compose to Azure/AKS Parity** — Runs entirely locally via Docker Compose (`PostgreSQL 16`, `RabbitMQ`, `Azurite`, `atmoz/sftp`) with companion Terraform, Helm, Workload Identity (zero static secrets), Private Link, and KEDA queue-depth autoscaling manifests for Azure/AKS.
 - **Interactive Architecture Portal** — [GitHub Pages portal](https://krishj9.github.io/IP-Renewal-Platform-Azure/interactive/) (or open `docs/interactive/index.html` locally offline) for step-by-step request tracing, a payment state-machine simulator, and a Local ↔ Azure/AKS architecture toggle.
-- **Structured Agentic Delivery Workflow (`.agents/`)** — Includes a 5-stage engineering loop (`01-planner` → `02-builder` → `03-reviewer` → `04-qa` → `05-deployer`) and 40 `NetArchTest` fitness tests that prevent architectural drift and PCI raw-PAN exposure automatically.
+- **Structured Agentic Delivery Workflow (`.agents/`)** — Includes a 5-stage engineering loop (`01-planner` → `02-builder` → `03-reviewer` → `04-qa` → `05-deployer`) and 44 `NetArchTest` fitness tests that prevent architectural drift, PCI raw-PAN exposure, and crypto package leaks automatically.
 
 ---
 
@@ -205,16 +205,16 @@ GitHub's code viewer displays raw HTML source for `.html` files in a repo, so vi
   3. **[03 — Azure / AKS Deployment Runbook](docs/guides/03-azure-aks-deployment-runbook.md)** — Private Link VNet topology, Terraform, Helm, Workload Identity, Key Vault CSI, KEDA scaling, and GitHub Actions OIDC ([`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml)).
   4. **[04 — Local Kubernetes (Minikube) Guide](docs/guides/04-local-kubernetes-minikube.md)** — Deploy the full stack into Minikube using [`infra/k8s/local-minikube.yaml`](infra/k8s/local-minikube.yaml).
 - **Specs & Delivery Plans**
-  - [As-Built Core System LLD (`Slices 0–3`)](docs/architecture/LLD-core-system.md) · [Payment Rails & Bank Reconciliation Spec (`Slices 5–8`)](docs/architecture/SPEC-payment-rails-and-reconciliation.md) · [Domain Primer & Plain-English BRD](docs/ip_platform_domain_primer_and_brd.md) · [MVP Solution Architecture Document (SAD)](docs/ip_platform_mvp_sad.md) · [Vertical-Slice Plans (`docs/plans/slice-00`–`slice-08`)](docs/plans/)
+  - [As-Built Core System LLD (`Slices 0–3 & 5–8`)](docs/architecture/LLD-core-system.md) · [Payment Rails & Bank Reconciliation Spec (`Slices 5–8`)](docs/architecture/SPEC-payment-rails-and-reconciliation.md) · [Domain Primer & Plain-English BRD](docs/ip_platform_domain_primer_and_brd.md) · [MVP Solution Architecture Document (SAD)](docs/ip_platform_mvp_sad.md) · [Vertical-Slice Plans (`docs/plans/slice-00`–`slice-08`)](docs/plans/)
 
 ---
 
-## Run the 120-Test Verification Suite
+## Run the 137-Test Verification Suite
 
 Requires Docker running for the real 4-container Testcontainers integration suite (`PostgreSQL 16` + `RabbitMQ 3` + `Azurite` + `atmoz/sftp`):
 
 ```bash
-# Backend: 54 Domain Unit + 40 NetArchTest Fitness + 17 Testcontainers Integration = 111 tests
+# Backend: 62 Domain Unit + 44 NetArchTest Fitness + 22 Testcontainers Integration = 128 tests
 cd backend
 dotnet test IpPlatform.slnx
 
@@ -250,3 +250,9 @@ npm test -- --watch=false && npm run build
 | `POST` / `GET /api/v1/payments/instructions` · `/{id}/capture` | `COMPANY_ADMIN`, `FINANCE_APPROVER` | `Slice 5` | Execute Card Auth/Capture & B2B `CCD`/`CTX` ACH funding instructions |
 | `POST /api/v1/webhooks/payments/{provider}` | HMAC-SHA256 Signed (`±300s`) | `Slice 5` | Idempotent Card capture/chargeback & ACH settle/return (`R01`–`R29`)/NOC webhook ingress |
 | `GET` / `POST /api/v1/mocks/rails/{rail}/mode` · `/simulate-webhook` | `PLATFORM_OPS`, `SYSTEM` | `Slice 5` | Toggle Card/ACH rail chaos modes & simulate signed provider webhooks |
+| `POST /api/v1/payments/batches/{nacha\|virtual-card}/dispatch` · `GET /api/v1/payments/batches` | `PLATFORM_OPS`, `FINANCE_APPROVER` | `Slice 6` | Generate & upload PGP-encrypted 94-byte NACHA (`CCD`/`CTX`) & Virtual Card SFTP batches |
+| `POST /api/v1/mocks/bank-sftp/simulate-inbound` | `PLATFORM_OPS`, `SYSTEM` | `Slice 6` | Drop PGP-signed bank `ACK`/`NAK`, NACHA `799` return (`R02`), or Virtual Card settlement files |
+| `POST /api/v1/payments/positive-pay/issues/transmit` · `GET /api/v1/ops/positive-pay/exceptions` | `PLATFORM_OPS`, `FINANCE_APPROVER` | `Slice 7` | Transmit PGP Check/ACH Positive Pay issue files & view cutoff exception queue |
+| `POST /api/v1/ops/positive-pay/exceptions/{id}/decide` · `/enforce-cutoff` | `FINANCE_APPROVER` (`PAY`), `PLATFORM_OPS` (`RETURN`) | `Slice 7` | Dual-control `PAY`/`RETURN` decisions & fail-closed T-15m auto-`RETURN` enforcement |
+| `POST /api/v1/ops/reconciliation/bai2/ingest` · `GET /api/v1/ops/reconciliation/summary` | `PLATFORM_OPS`, `FINANCE_APPROVER` | `Slice 8` | Fail-closed ANSI X9 BAI2 parser & deterministic 4-pass 3-way cash reconciliation |
+| `GET /api/v1/ops/reconciliation/suspense` · `POST .../suspense/{id}/resolve` | `PLATFORM_OPS`, `FINANCE_APPROVER` | `Slice 8` | Inspect & resolve unmatched bank cash / over-tolerance Suspense Ledger entries |

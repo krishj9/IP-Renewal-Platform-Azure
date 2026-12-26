@@ -1,6 +1,6 @@
-# 02 — API & Domain Cookbook (`BR-01` – `BR-09` + Slice 5 Payment Rails)
+# 02 — API & Domain Cookbook (`BR-01` – `BR-09` + Slices 5–8 Treasury & Reconciliation)
 
-Copy-paste `curl` recipes, sample JSON payloads, domain rules, Mock PTO failure-mode triggers, and Slice 5 Card/ACH REST + HMAC-SHA256 webhook examples matching the exact Minimal API endpoints in `backend/src/Host.Api/Endpoints/`.
+Copy-paste `curl` recipes, sample JSON payloads, domain rules, Mock PTO failure-mode triggers, Slice 5 Card/ACH REST + HMAC-SHA256 webhooks, Slice 6 NACHA/Virtual Card SFTP batches, Slice 7 Positive Pay controls, and Slice 8 ANSI BAI2 3-way cash reconciliation matching the exact Minimal API endpoints in `backend/src/Host.Api/Endpoints/`.
 
 ---
 
@@ -498,4 +498,188 @@ curl -s -X POST "$API/api/v1/mocks/rails/CREDIT_CARD_API/mode" \
   -H "X-Actor-Id: ops-1" \
   -H "X-Role: PLATFORM_OPS" \
   -d '{"mode": "TIMEOUT"}' | jq .
+```
+
+---
+
+## 6. Slice 6 Cookbook: NACHA (`CCD`/`CTX`) & Virtual Card PGP SFTP Batches (`DisbursementBatchEndpoints.cs`)
+
+`NachaFileGenerator` emits strict 94-character ASCII records (`1`/`5`/`6`/`7`/`8`/`9`, block-10 `9999...` padding, and rightmost-10-digit Entry Hash), encrypts & signs via `BouncyCastle` OpenPGP (`PgpCryptoService`), and uploads atomically (`.part` rename + `.sha256` sidecar) to `atmoz/sftp:/upload/outbound/*`.
+
+### Recipe 11: Generate & Upload NACHA (`CCD`/`CTX`) and Virtual Card SFTP Batches
+
+```bash
+# 1. Generate and upload a 94-char NACHA ACH batch (CCD or CTX)
+curl -s -X POST "$API/api/v1/disbursements/nacha/generate" \
+  -H "Content-Type: application/json" \
+  -H "X-Tenant-Id: $TENANT_ID" \
+  -H "X-Actor-Id: fin-1" \
+  -H "X-Role: FINANCE_APPROVER" \
+  -d '{
+    "secCode": "CTX",
+    "entries": [
+      {
+        "paymentInstructionId": "019c0000-0000-7000-8000-000000000101",
+        "receivingDfiRouting": "021000021",
+        "receivingAccountNumber": "1234567890",
+        "receivingCompanyName": "USPTO DEPOSIT ACCOUNT",
+        "amountMinorUnits": 215000,
+        "addendaLines": [
+          "ISA*00*          *00*          *ZZ*IPPLATFORM     *ZZ*USPTO",
+          "RMR*IV*US-3.5YR-001**2150.00"
+        ]
+      }
+    ]
+  }' | jq .
+
+# 2. Generate and upload a Commercial Virtual Card batch (H/D/T + PGP)
+curl -s -X POST "$API/api/v1/disbursements/virtual-card/generate" \
+  -H "Content-Type: application/json" \
+  -H "X-Tenant-Id: $TENANT_ID" \
+  -H "X-Actor-Id: fin-1" \
+  -H "X-Role: FINANCE_APPROVER" \
+  -d '{
+    "entries": [
+      {
+        "paymentInstructionId": "019c0000-0000-7000-8000-000000000102",
+        "vendorName": "EUROPEAN PATENT OFFICE",
+        "exactAmountMinorUnits": 135000,
+        "currency": "USD",
+        "mcc": "9399"
+      }
+    ]
+  }' | jq .
+
+# 3. List all disbursement batches for the tenant
+curl -s "$API/api/v1/disbursements/batches" \
+  -H "X-Tenant-Id: $TENANT_ID" \
+  -H "X-Actor-Id: ops-1" \
+  -H "X-Role: PLATFORM_OPS" | jq .
+```
+
+### Recipe 12: Ingest Bank Functional ACK, NACHA Return, or Virtual Card Settlement
+
+```bash
+export BATCH_ID="<paste-disbursement-batch-id>"
+
+# Ingest bank Functional ACK (ACCEPTED or REJECTED -> opens NACHA_SYNTAX_REJECT ticket)
+curl -s -X POST "$API/api/v1/disbursements/ingest-ack" \
+  -H "Content-Type: application/json" \
+  -H "X-Tenant-Id: $TENANT_ID" \
+  -H "X-Actor-Id: ops-1" \
+  -H "X-Role: PLATFORM_OPS" \
+  -d "{\"batchId\": \"$BATCH_ID\", \"status\": \"ACCEPTED\", \"bankAckReference\": \"ACK-20261229-001\"}" | jq .
+
+# Ingest NACHA Return File (e.g., R29 Corporate Customer Advises Not Authorized)
+curl -s -X POST "$API/api/v1/disbursements/ingest-returns" \
+  -H "Content-Type: application/json" \
+  -H "X-Tenant-Id: $TENANT_ID" \
+  -H "X-Actor-Id: ops-1" \
+  -H "X-Role: PLATFORM_OPS" \
+  -d "{\"batchId\": \"$BATCH_ID\", \"traceNumber\": \"021000020000001\", \"returnCode\": \"R29\", \"reason\": \"Corporate debit filter reject\"}" | jq .
+```
+
+---
+
+## 7. Slice 7 Cookbook: Positive Pay Controls & Fail-Closed Cutoff (`PositivePayEndpoints.cs`)
+
+Positive Pay enforces dual-control authorization (`PAY` overrides require `FINANCE_APPROVER` and **reject** the same actor who created/ingested the exception with `409 SEPARATION_OF_DUTIES_VIOLATION`) and fail-closed auto-`RETURN` at `T-15m` before bank cutoff.
+
+### Recipe 13: Transmit Issue File, Ingest Exception, Decide (`PAY`/`RETURN`) & Enforce Cutoff
+
+```bash
+# 1. Transmit Positive Pay issue authorization batch (CHECK or ACH_DEBIT_RULE)
+curl -s -X POST "$API/api/v1/controls/positive-pay/issues/transmit" \
+  -H "Content-Type: application/json" \
+  -H "X-Tenant-Id: $TENANT_ID" \
+  -H "X-Actor-Id: fin-1" \
+  -H "X-Role: FINANCE_APPROVER" \
+  -d '{
+    "items": [
+      {
+        "instrumentKind": "CHECK",
+        "referenceNumber": "CHK-004912",
+        "payeeOrOriginator": "USPTO DIRECTOR",
+        "authorizedAmountMinorUnits": 215000,
+        "currency": "USD",
+        "issueDate": "2026-12-28"
+      }
+    ]
+  }' | jq .
+
+# 2. Ingest an inbound bank Positive Pay exception (CHECK_AMOUNT_MISMATCH / UNAUTHORIZED_ACH_DEBIT)
+curl -s -X POST "$API/api/v1/controls/positive-pay/exceptions/ingest" \
+  -H "Content-Type: application/json" \
+  -H "X-Tenant-Id: $TENANT_ID" \
+  -H "X-Actor-Id: ops-1" \
+  -H "X-Role: PLATFORM_OPS" \
+  -d '{
+    "exceptions": [
+      {
+        "instrumentKind": "CHECK",
+        "presentedReference": "CHK-004912",
+        "presentedPayeeOrOriginator": "USPTO DIRECTOR",
+        "presentedAmountMinorUnits": 295000,
+        "currency": "USD",
+        "reasonCode": "CHECK_AMOUNT_MISMATCH",
+        "cutoffAtUtc": "2026-12-29T19:00:00Z"
+      }
+    ]
+  }' | jq .
+
+export PP_EX_ID="<paste-positive-pay-exception-id>"
+
+# 3. Record a dual-control decision (PAY requires FINANCE_APPROVER != ingestor; RETURN allowed by OPS/FINANCE)
+curl -s -X POST "$API/api/v1/controls/positive-pay/exceptions/$PP_EX_ID/decide" \
+  -H "Content-Type: application/json" \
+  -H "X-Tenant-Id: $TENANT_ID" \
+  -H "X-Actor-Id: fin-approver-2" \
+  -H "X-Role: FINANCE_APPROVER" \
+  -d '{"decision": "RETURN", "rationale": "Presented check amount altered from $2,150.00 to $2,950.00."}' | jq .
+
+# 4. Run fail-closed T-15m cutoff sweeper (auto-RETURNs any undecided exception within 15 min of bank cutoff)
+curl -s -X POST "$API/api/v1/controls/positive-pay/enforce-cutoff" \
+  -H "X-Tenant-Id: $TENANT_ID" \
+  -H "X-Actor-Id: system-sweeper" \
+  -H "X-Role: PLATFORM_OPS" | jq .
+```
+
+---
+
+## 8. Slice 8 Cookbook: ANSI BAI2 Ingestion & 3-Way Cash Reconciliation (`Bai2ReconciliationEndpoints.cs`)
+
+`AnsiBai2StatementParser` validates `Opening(010) + Credits(100) - Debits(400) == Closing(015)` plus exact `49`/`98`/`99` control totals (rejecting tampering with `422 BAI2_CONTROL_TOTAL_MISMATCH`), then runs the deterministic 4-pass matcher (`ThreeWayCashReconciliationEngine`) to upgrade `RenewalOrder` from `RECEIPT_VERIFIED_AWAITING_BAI2` → `CASH_RECONCILED` (booking `<= \$25.00` FX/bank-fee differences to `VarianceJournalLine` and routing unmatched items to `SuspenseLedgerEntry`).
+
+### Recipe 14: Drop & Ingest a BAI2 Bank Statement, Inspect Summary & Resolve Suspense
+
+```bash
+# 1. Drop PGP-encrypted BAI2 file onto SFTP and run 3-way reconciliation
+curl -s -X POST "$API/api/v1/mocks/bai2/drop-and-ingest" \
+  -H "Content-Type: application/json" \
+  -H "X-Tenant-Id: $TENANT_ID" \
+  -H "X-Actor-Id: ops-1" \
+  -H "X-Role: PLATFORM_OPS" \
+  -d '{
+    "rawBai2Content": "01,021000021,IPPLATFORMSVC,261229,0600,BAI2DEMO0001,80,1,2/\n02,IPPLATFORMSVC,021000021,1,261228,2359,USD,2/\n03,440099887766,USD,010,10000000,,,015,9998500,,,100,0,0,,400,1500,1,/\n16,699,1500,0,BKREF01,NONEREF,MONTHLY ACCOUNT ANALYSIS CHARGE/\n49,20001500,3/\n98,20001500,1,5/\n99,20001500,1,7/"
+  }' | jq .
+
+# 2. Inspect 3-way cash reconciliation KPIs
+curl -s "$API/api/v1/ops/reconciliation/summary" \
+  -H "X-Tenant-Id: $TENANT_ID" \
+  -H "X-Actor-Id: fin-1" \
+  -H "X-Role: FINANCE_APPROVER" | jq .
+
+# 3. List open Suspense Ledger entries and resolve an unexplained bank fee
+curl -s "$API/api/v1/ops/reconciliation/suspense" \
+  -H "X-Tenant-Id: $TENANT_ID" \
+  -H "X-Actor-Id: fin-1" \
+  -H "X-Role: FINANCE_APPROVER" | jq .
+
+export SUSPENSE_ID="<paste-suspense-entry-id>"
+curl -s -X POST "$API/api/v1/ops/reconciliation/suspense/$SUSPENSE_ID/resolve" \
+  -H "Content-Type: application/json" \
+  -H "X-Tenant-Id: $TENANT_ID" \
+  -H "X-Actor-Id: fin-1" \
+  -H "X-Role: FINANCE_APPROVER" \
+  -d '{"resolutionStatus": "ALLOCATED", "notes": "Booked to GL 6410 Bank Analysis Fees."}' | jq .
 ```

@@ -3,6 +3,8 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, form, required, submit } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import {
+  CashReconciliationSummaryDto,
+  DisbursementBatchDto,
   ExceptionResolutionAction,
   ExceptionTicketDto,
   MockPtoMode,
@@ -11,8 +13,11 @@ import {
   MockRailModeDto,
   PaymentInstructionDto,
   PaymentRail,
+  PositivePayExceptionDto,
   PtoChannel,
+  SuspenseLedgerEntryDto,
 } from '../../core/models/payments.models';
+import { MoneyPipe } from '../../core/pipes/money.pipe';
 import { ProblemDetailsError } from '../../core/models/tenancy.models';
 import { DocketingApiService } from '../../core/services/docketing-api.service';
 import { PaymentsApiService } from '../../core/services/payments-api.service';
@@ -34,7 +39,7 @@ interface WebhookSimFormModel {
 @Component({
   selector: 'app-ops-page',
   standalone: true,
-  imports: [FormField],
+  imports: [FormField, MoneyPipe],
   template: `
     <div class="page">
       <header class="page-header">
@@ -153,6 +158,238 @@ interface WebhookSimFormModel {
             </button>
           </form>
         </div>
+      </section>
+
+      <section class="card" aria-labelledby="batches-heading">
+        <div class="card-header">
+          <h2 id="batches-heading">Treasury SFTP Batches — NACHA (CCD/CTX) &amp; Virtual Card PGP (Slice 6)</h2>
+          <div class="badges">
+            <button
+              type="button"
+              class="btn-primary-sm"
+              (click)="dispatchNacha('CCD')"
+              [disabled]="dispatchingBatch() || !hasTenant() || !isPlatformOps()"
+            >
+              Cut NACHA CCD (PGP)
+            </button>
+            <button
+              type="button"
+              class="btn-primary-sm"
+              (click)="dispatchNacha('CTX')"
+              [disabled]="dispatchingBatch() || !hasTenant() || !isPlatformOps()"
+            >
+              Cut NACHA CTX (PGP)
+            </button>
+            <button
+              type="button"
+              class="btn-secondary"
+              (click)="dispatchVirtualCard()"
+              [disabled]="dispatchingBatch() || !hasTenant() || !isPlatformOps()"
+            >
+              Cut Virtual Card Batch
+            </button>
+          </div>
+        </div>
+
+        @if (disbursementBatches().length === 0) {
+          <div class="empty-state">
+            <small>No PGP-encrypted NACHA or Virtual Card SFTP batches dispatched yet.</small>
+          </div>
+        } @else {
+          <div class="ticket-list">
+            @for (batch of disbursementBatches(); track batch.id) {
+              <article class="ticket-card">
+                <div class="ticket-top">
+                  <div class="badges">
+                    <span class="cat">{{ batch.rail }}</span>
+                    @if (batch.secCode) {
+                      <code>{{ batch.secCode }}</code>
+                    }
+                    <strong>{{ batch.batchNumber }}</strong>
+                    <strong>{{ batch.totalCreditMinorUnits | money : batch.currency }}</strong>
+                  </div>
+                  <span class="status" [class.resolved]="batch.status === 'ACCEPTED_BY_BANK' || batch.status === 'SETTLED'">
+                    {{ batch.status }}
+                  </span>
+                </div>
+                <p class="detail">
+                  File: <code>{{ batch.encryptedFileName }}</code>
+                  @if (batch.entryHash) {
+                    &middot; Entry Hash: <code>{{ batch.entryHash }}</code>
+                  }
+                  &middot; SHA-256: <code>{{ batch.ciphertextSha256.slice(0, 16) }}...</code>
+                  @if (batch.recipientPgpFingerprint) {
+                    &middot; PGP: <code>{{ batch.recipientPgpFingerprint.slice(0, 12) }}...</code>
+                  }
+                </p>
+                <div class="ticket-foot">
+                  <span>Items: <strong>{{ batch.recordCount }}</strong> (Modifier <code>{{ batch.fileIdModifier }}</code>)</span>
+                  @if (isPlatformOps()) {
+                    <div class="badges">
+                      <button
+                        type="button"
+                        class="btn-select"
+                        (click)="simulateBankAck(batch.batchNumber, 'ACK')"
+                      >
+                        Simulate Bank ACK
+                      </button>
+                      @if (batch.items.length > 0 && batch.rail === 'NACHA_ACH') {
+                        <button
+                          type="button"
+                          class="btn-secondary"
+                          (click)="simulateNachaReturn(batch.items[0].traceNumber, 'R02')"
+                        >
+                          Simulate R02 Return
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="card" aria-labelledby="ppay-heading">
+        <div class="card-header">
+          <h2 id="ppay-heading">Positive Pay Cutoff Queue — Check &amp; ACH Debit Protection (Slice 7)</h2>
+          <div class="badges">
+            <span class="pill" [class.ok]="isFinanceApprover()">PAY Override: FINANCE_APPROVER</span>
+            <button
+              type="button"
+              class="btn-secondary"
+              (click)="simulatePositivePay()"
+              [disabled]="!hasTenant() || !isPlatformOps()"
+            >
+              Simulate Rogue ACH Exception
+            </button>
+          </div>
+        </div>
+
+        @if (positivePayExceptions().length === 0) {
+          <div class="empty-state">
+            <small>No Positive Pay exceptions pending bank cutoff (fail-closed auto-RETURN at T-15m).</small>
+          </div>
+        } @else {
+          <div class="ticket-list">
+            @for (pp of positivePayExceptions(); track pp.id) {
+              <article class="ticket-card">
+                <div class="ticket-top">
+                  <div class="badges">
+                    <span class="prio" data-prio="CRITICAL">{{ pp.mismatchReason }}</span>
+                    <code>{{ pp.instrumentKind }}</code>
+                    <strong>{{ pp.bankItemReference }}</strong>
+                  </div>
+                  <span class="status" [class.resolved]="pp.status !== 'PENDING_DECISION'">
+                    {{ pp.status }}
+                  </span>
+                </div>
+                <p class="detail">
+                  Presented: <strong>{{ pp.presentedPayeeName }}</strong> ({{ pp.presentedAmountMinorUnits | money : pp.currency }})
+                  &middot; Serial/Co ID: <code>{{ pp.presentedSerialOrCompanyId }}</code>
+                  @if (pp.issuedPayeeName) {
+                    &middot; Issued: <strong>{{ pp.issuedPayeeName }}</strong>
+                    @if (pp.issuedAmountMinorUnits !== null) {
+                      ({{ pp.issuedAmountMinorUnits | money : pp.currency }})
+                    }
+                  }
+                </p>
+                <div class="ticket-foot">
+                  <span>Bank Cutoff UTC: <strong>{{ pp.cutoffAtUtc }}</strong></span>
+                  @if (pp.status === 'PENDING_DECISION') {
+                    <div class="badges">
+                      <button
+                        type="button"
+                        class="btn-select"
+                        (click)="decidePositivePay(pp.id, 'RETURN')"
+                        [disabled]="!isPlatformOps() && !isFinanceApprover()"
+                      >
+                        Return Item (Safe)
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-primary-sm"
+                        (click)="decidePositivePay(pp.id, 'PAY')"
+                        [disabled]="!isFinanceApprover()"
+                      >
+                        Approve Pay Override
+                      </button>
+                    </div>
+                  } @else {
+                    <small class="resolved-note">{{ pp.decision }} by {{ pp.decidedByActorId }}</small>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="card" aria-labelledby="bai2-heading">
+        <div class="card-header">
+          <h2 id="bai2-heading">BAI2 3-Way Cash Reconciliation &amp; Suspense Ledger (Slice 8)</h2>
+          <button
+            type="button"
+            class="btn-primary-sm"
+            (click)="ingestSampleBai2()"
+            [disabled]="!hasTenant() || !isPlatformOps()"
+          >
+            Drop &amp; Ingest Sample BAI2 (PGP)
+          </button>
+        </div>
+
+        @if (cashSummary(); as sum) {
+          <div class="mock-grid" style="margin-bottom: 0.9rem;">
+            <div class="mock-tile">
+              <div class="mock-title">BAI2 Statements Ingested</div>
+              <strong>{{ sum.statementsIngested }}</strong>
+            </div>
+            <div class="mock-tile">
+              <div class="mock-title">3-Way Matched (Exact / Tolerance)</div>
+              <strong>{{ sum.exactMatches }} / {{ sum.toleranceVarianceMatches }}</strong>
+            </div>
+            <div class="mock-tile">
+              <div class="mock-title">Open Suspense Balance</div>
+              <strong>{{ sum.openSuspenseTotalMinorUnits | money : sum.currency }} ({{ sum.openSuspenseCount }})</strong>
+            </div>
+          </div>
+        }
+
+        @if (suspenseEntries().length === 0) {
+          <div class="empty-state">
+            <small>No Suspense Ledger entries. Unmatched BAI2 bank lines or out-of-tolerance variances route here.</small>
+          </div>
+        } @else {
+          <div class="ticket-list">
+            @for (susp of suspenseEntries(); track susp.id) {
+              <article class="ticket-card">
+                <div class="ticket-top">
+                  <div class="badges">
+                    <span class="cat">{{ susp.suspenseType }}</span>
+                    <strong>{{ susp.amountMinorUnits | money : susp.currency }}</strong>
+                  </div>
+                  <span class="status" [class.resolved]="susp.status !== 'OPEN'">{{ susp.status }}</span>
+                </div>
+                <p class="detail">{{ susp.reason }}</p>
+                <div class="ticket-foot">
+                  @if (susp.status === 'OPEN' && (isPlatformOps() || isFinanceApprover())) {
+                    <div class="badges">
+                      <button type="button" class="btn-select" (click)="resolveSuspense(susp.id, 'ALLOCATED')">
+                        Allocate to GL
+                      </button>
+                      <button type="button" class="btn-secondary" (click)="resolveSuspense(susp.id, 'WRITTEN_OFF')">
+                        Write Off
+                      </button>
+                    </div>
+                  } @else if (susp.resolvedByActorId) {
+                    <small class="resolved-note">{{ susp.status }} by {{ susp.resolvedByActorId }} ({{ susp.resolutionNotes }})</small>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+        }
       </section>
 
       <div class="grid">
@@ -598,9 +835,14 @@ export class OpsPageComponent {
   readonly mockModes = signal<MockPtoModeDto[]>([]);
   readonly railModes = signal<MockRailModeDto[]>([]);
   readonly railInstructions = signal<PaymentInstructionDto[]>([]);
+  readonly disbursementBatches = signal<DisbursementBatchDto[]>([]);
+  readonly positivePayExceptions = signal<PositivePayExceptionDto[]>([]);
+  readonly cashSummary = signal<CashReconciliationSummaryDto | null>(null);
+  readonly suspenseEntries = signal<SuspenseLedgerEntryDto[]>([]);
   readonly tickets = signal<ExceptionTicketDto[]>([]);
   readonly loading = signal(false);
   readonly flushingBulk = signal(false);
+  readonly dispatchingBatch = signal(false);
   readonly resolving = signal(false);
   readonly simulatingWebhook = signal(false);
   readonly receiptFile = signal<File | null>(null);
@@ -610,6 +852,7 @@ export class OpsPageComponent {
 
   readonly hasTenant = computed(() => this.session.tenantId().length > 0);
   readonly isPlatformOps = computed(() => this.session.role() === 'PLATFORM_OPS');
+  readonly isFinanceApprover = computed(() => this.session.role() === 'FINANCE_APPROVER');
   readonly openTickets = computed(() => this.tickets().filter((t) => t.status === 'OPEN'));
 
   private readonly formModel = signal<ResolutionFormModel>({
@@ -688,11 +931,27 @@ export class OpsPageComponent {
         if (typeof this.paymentsApi.listPaymentInstructions === 'function') {
           this.railInstructions.set(await firstValueFrom(this.paymentsApi.listPaymentInstructions()));
         }
+        if (typeof this.paymentsApi.listDisbursementBatches === 'function') {
+          this.disbursementBatches.set(await firstValueFrom(this.paymentsApi.listDisbursementBatches()));
+        }
+        if (typeof this.paymentsApi.listPositivePayExceptions === 'function') {
+          this.positivePayExceptions.set(await firstValueFrom(this.paymentsApi.listPositivePayExceptions()));
+        }
+        if (typeof this.paymentsApi.getCashReconciliationSummary === 'function') {
+          this.cashSummary.set(await firstValueFrom(this.paymentsApi.getCashReconciliationSummary()));
+        }
+        if (typeof this.paymentsApi.listSuspenseEntries === 'function') {
+          this.suspenseEntries.set(await firstValueFrom(this.paymentsApi.listSuspenseEntries()));
+        }
       } else {
         const modes = await firstValueFrom(this.paymentsApi.getMockModes());
         this.mockModes.set(modes);
         this.tickets.set([]);
         this.railInstructions.set([]);
+        this.disbursementBatches.set([]);
+        this.positivePayExceptions.set([]);
+        this.cashSummary.set(null);
+        this.suspenseEntries.set([]);
       }
 
       if (typeof this.paymentsApi.getMockRailModes === 'function') {
@@ -702,6 +961,124 @@ export class OpsPageComponent {
       this.errorMessage.set(this.extractError(err, 'Failed to load Ops dashboard.'));
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  async ingestSampleBai2(): Promise<void> {
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+    try {
+      await firstValueFrom(this.paymentsApi.ingestSampleBai2());
+      this.successMessage.set('Ingested PGP-encrypted BAI2 statement and executed 3-way reconciliation.');
+      await this.refreshAll();
+    } catch (err) {
+      this.errorMessage.set(this.extractError(err, 'Failed to ingest BAI2 statement.'));
+    }
+  }
+
+  async resolveSuspense(id: string, status: 'ALLOCATED' | 'WRITTEN_OFF'): Promise<void> {
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+    try {
+      const res = await firstValueFrom(
+        this.paymentsApi.resolveSuspenseEntry(id, status, `Resolved as ${status} from BAI2 Suspense workbench.`),
+      );
+      this.successMessage.set(`Suspense entry marked ${res.status}.`);
+      await this.refreshAll();
+    } catch (err) {
+      this.errorMessage.set(this.extractError(err, 'Failed to resolve Suspense Ledger entry.'));
+    }
+  }
+
+  async simulatePositivePay(): Promise<void> {
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+    try {
+      const items = await firstValueFrom(this.paymentsApi.simulatePositivePayException());
+      this.successMessage.set(`Ingested ${items.length} Positive Pay exception(s) from bank SFTP.`);
+      await this.refreshAll();
+    } catch (err) {
+      this.errorMessage.set(this.extractError(err, 'Failed to simulate Positive Pay exception.'));
+    }
+  }
+
+  async decidePositivePay(id: string, decision: 'PAY' | 'RETURN'): Promise<void> {
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+    try {
+      const res = await firstValueFrom(
+        this.paymentsApi.decidePositivePayException(id, decision, `Decided ${decision} from Ops Cutoff Queue.`),
+      );
+      this.successMessage.set(`Transmitted PGP Positive Pay decision: ${res.status}.`);
+      await this.refreshAll();
+    } catch (err) {
+      this.errorMessage.set(this.extractError(err, `Failed to record Positive Pay ${decision}.`));
+    }
+  }
+
+  async dispatchNacha(secCode: 'CCD' | 'CTX'): Promise<void> {
+    this.dispatchingBatch.set(true);
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+    try {
+      const res = await firstValueFrom(this.paymentsApi.dispatchNachaBatch(secCode));
+      this.successMessage.set(
+        res?.batchNumber
+          ? `Uploaded PGP NACHA ${secCode} batch ${res.batchNumber} (${res.recordCount} items).`
+          : `No APPROVED BULK_CSV orders waiting for NACHA ${secCode}.`,
+      );
+      await this.refreshAll();
+    } catch (err) {
+      this.errorMessage.set(this.extractError(err, 'Failed to dispatch NACHA batch.'));
+    } finally {
+      this.dispatchingBatch.set(false);
+    }
+  }
+
+  async dispatchVirtualCard(): Promise<void> {
+    this.dispatchingBatch.set(true);
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+    try {
+      const res = await firstValueFrom(this.paymentsApi.dispatchVirtualCardBatch());
+      this.successMessage.set(
+        res?.batchNumber
+          ? `Uploaded PGP Virtual Card batch ${res.batchNumber} (${res.recordCount} items).`
+          : 'No APPROVED LOCAL_AGENT orders waiting for Virtual Card batch.',
+      );
+      await this.refreshAll();
+    } catch (err) {
+      this.errorMessage.set(this.extractError(err, 'Failed to dispatch Virtual Card batch.'));
+    } finally {
+      this.dispatchingBatch.set(false);
+    }
+  }
+
+  async simulateBankAck(batchNumber: string, kind: 'ACK' | 'NAK'): Promise<void> {
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+    try {
+      const res = await firstValueFrom(
+        this.paymentsApi.simulateBankSftpInbound(kind, batchNumber, null),
+      );
+      this.successMessage.set(res.summaryNotes.join(' ') || `Processed ${kind} for ${batchNumber}.`);
+      await this.refreshAll();
+    } catch (err) {
+      this.errorMessage.set(this.extractError(err, 'Failed to simulate inbound bank ACK.'));
+    }
+  }
+
+  async simulateNachaReturn(traceNumber: string, returnCode: string): Promise<void> {
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+    try {
+      const res = await firstValueFrom(
+        this.paymentsApi.simulateBankSftpInbound('NACHA_RETURN', null, traceNumber, returnCode),
+      );
+      this.successMessage.set(res.summaryNotes.join(' ') || `Simulated ${returnCode} return.`);
+      await this.refreshAll();
+    } catch (err) {
+      this.errorMessage.set(this.extractError(err, 'Failed to simulate NACHA return.'));
     }
   }
 

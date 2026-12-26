@@ -62,7 +62,7 @@ Apply **`infra/k8s/local-minikube.yaml`**, which provisions `postgres`, `rabbitm
 kubectl apply -f infra/k8s/local-minikube.yaml
 ```
 
-Watch the pods become `Running` and `Ready` (on startup, `ip-platform-api` runs in `Development` mode with `Database__ApplyMigrationsOnStartup=true`, automatically applying all 4 EF Core 11 schemas and `20` tables across `ops`, `tenancy`, `docketing`, and `payments` including Slice 5 Card/ACH rail tables):
+Watch the pods become `Running` and `Ready` (on startup, `ip-platform-api` runs in `Development` mode with `Database__ApplyMigrationsOnStartup=true`, automatically applying all 4 EF Core 11 schemas and `29` tables across `ops`, `tenancy`, `docketing`, and `payments` including Slices 5–8 payment rails, NACHA/Virtual Card batches, Positive Pay, and BAI2 3-way reconciliation tables):
 
 ```bash
 kubectl -n ip-platform-local get pods -w
@@ -141,10 +141,10 @@ curl -s -X POST http://localhost:8080/api/v1/tenants \
 # Tail .NET 11 API & OutboxRelayWorker logs
 kubectl -n ip-platform-local logs -f deployment/ip-platform-api
 
-# Inspect bulk CSV batches dropped onto Mock SFTP
+# Inspect bulk CSV, PGP NACHA/Virtual Card, Positive Pay, and BAI2 files on Mock SFTP
 kubectl -n ip-platform-local exec -it deployment/sftp -- ls -la /home/pto_bulk/upload
 
-# Check applied PostgreSQL schemas and payments tables (including Slice 5 rail tables)
+# Check applied PostgreSQL schemas and all 18 payments tables (Slices 3 & 5–8)
 kubectl -n ip-platform-local exec -it deployment/postgres -- \
   psql -U ip_user -d ip_platform -c '\dn' -c '\dt payments.*'
 
@@ -154,7 +154,7 @@ curl -s http://localhost:8080/api/v1/mocks/rails/modes \
   -H "X-Role: PLATFORM_OPS"
 ```
 
-> See [As-Built Core System LLD](../architecture/LLD-core-system.md) and [02 — API & Domain Cookbook](02-api-and-domain-cookbook.md) for full Card/ACH and HMAC webhook `curl` recipes.
+> See [As-Built Core System LLD](../architecture/LLD-core-system.md) and [02 — API & Domain Cookbook](02-api-and-domain-cookbook.md) for full Card/ACH, NACHA/Virtual Card SFTP, Positive Pay, and BAI2 3-way reconciliation `curl` recipes.
 
 ---
 

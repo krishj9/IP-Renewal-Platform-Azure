@@ -243,6 +243,23 @@ public sealed class AuditSaveChangesInterceptor(
             }
         }
 
+        if (string.Equals(entityType, "PositivePayException", StringComparison.Ordinal) &&
+            entry.State == EntityState.Modified &&
+            entry.Metadata.FindProperty("Status") is not null)
+        {
+            var statusProp = entry.Property("Status");
+            if (statusProp.IsModified)
+            {
+                return statusProp.CurrentValue?.ToString() switch
+                {
+                    "DECIDED_PAY" => "POSITIVE_PAY_DECIDED_PAY",
+                    "DECIDED_RETURN" => "POSITIVE_PAY_DECIDED_RETURN",
+                    "AUTO_RETURNED_AT_CUTOFF" => "POSITIVE_PAY_AUTO_RETURNED",
+                    _ => "POSITIVE_PAY_EXCEPTION_UPDATED"
+                };
+            }
+        }
+
         if (entityType is "SoftwareInvoice" or "RenewalInvoice" &&
             entry.State == EntityState.Modified &&
             entry.Metadata.FindProperty("Status") is not null)
@@ -269,6 +286,10 @@ public sealed class AuditSaveChangesInterceptor(
             ("TenantPaymentInstrument", EntityState.Added) => "PAYMENT_INSTRUMENT_REGISTERED",
             ("PaymentInstruction", EntityState.Added) => "PAYMENT_INSTRUCTION_CREATED",
             ("PaymentRailAttempt", EntityState.Added) => "PAYMENT_RAIL_ATTEMPT_RECORDED",
+            ("DisbursementBatch", EntityState.Added) => "DISBURSEMENT_BATCH_UPLOADED",
+            ("DisbursementBatchItem", EntityState.Added) => "DISBURSEMENT_BATCH_ITEM_STAGED",
+            ("CashReconciliationMatch", EntityState.Added) => "CASH_RECONCILED_3WAY",
+            ("SuspenseLedgerEntry", EntityState.Added) => "SUSPENSE_ENTRY_CREATED",
             ("ExceptionTicket", EntityState.Added) => "EXCEPTION_TICKET_CREATED",
             (_, EntityState.Added) => $"{ToUpperSnake(entityType)}_CREATED",
             (_, EntityState.Modified) => $"{ToUpperSnake(entityType)}_UPDATED",

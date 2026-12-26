@@ -234,15 +234,15 @@
         <div class="stat-label">.NET 11 Clean Arch Projects</div>
       </div>
       <div class="stat">
-        <div class="stat-value">4 / 20</div>
+        <div class="stat-value">4 / 29</div>
         <div class="stat-label">PostgreSQL Schemas / Tables</div>
       </div>
       <div class="stat">
-        <div class="stat-value">120</div>
+        <div class="stat-value">137</div>
         <div class="stat-label">Passing Automated Tests</div>
       </div>
       <div class="stat">
-        <div class="stat-value">40</div>
+        <div class="stat-value">44</div>
         <div class="stat-label">NetArchTest &amp; PCI Guard Rules</div>
       </div>
     </section>
@@ -253,11 +253,11 @@
         <ul class="doc-list">
           <li>
             <a class="doc-link" href="https://github.com/krishj9/IP-Renewal-Platform-Azure/blob/main/docs/guides/01-developer-quickstart.md">01 — Developer Quickstart Guide</a>
-            <p class="doc-desc">Local Docker Compose startup, EF Core 11 migrations across 4 schemas, dev role-switcher tour, and running the 120-test suite.</p>
+            <p class="doc-desc">Local Docker Compose startup, EF Core 11 migrations across 4 schemas (29 tables), dev role-switcher tour, and running the 137-test suite.</p>
           </li>
           <li>
-            <a class="doc-link" href="https://github.com/krishj9/IP-Renewal-Platform-Azure/blob/main/docs/guides/02-api-and-domain-cookbook.md">02 — API &amp; Domain Cookbook (BR-01–BR-09 + Slice 5)</a>
-            <p class="doc-desc">Copy-paste <code>curl</code> recipes, Mock PTO chaos toggles, tokenized Card/ACH REST rails, micro-deposit verification, and signed HMAC-SHA256 webhooks.</p>
+            <a class="doc-link" href="https://github.com/krishj9/IP-Renewal-Platform-Azure/blob/main/docs/guides/02-api-and-domain-cookbook.md">02 — API &amp; Domain Cookbook (BR-01–BR-09 + Slices 5–8)</a>
+            <p class="doc-desc">Copy-paste <code>curl</code> recipes for Mock PTOs, tokenized Card/ACH APIs, HMAC webhooks, NACHA/Virtual Card PGP SFTP, Positive Pay, and BAI2 3-way reconciliation.</p>
           </li>
           <li>
             <a class="doc-link" href="https://github.com/krishj9/IP-Renewal-Platform-Azure/blob/main/docs/guides/03-azure-aks-deployment-runbook.md">03 — Azure / AKS Deployment Runbook</a>
@@ -275,8 +275,8 @@
         <ul class="doc-list">
           <li>
             <a class="doc-link" href="https://github.com/krishj9/IP-Renewal-Platform-Azure/blob/main/docs/architecture/LLD-core-system.md">As-Built Core System LLD</a>
-            <span class="badge ok">Slices 0–3 &amp; 5</span>
-            <p class="doc-desc">Exact class diagrams, sequence flows, 20 PostgreSQL tables, Outbox/MassTransit contracts, and extension seams for planned treasury slices.</p>
+            <span class="badge ok">Slices 0–3 &amp; 5–8</span>
+            <p class="doc-desc">Exact class diagrams, sequence flows, 29 PostgreSQL tables, Outbox/MassTransit contracts, OpenPGP SFTP batches, Positive Pay, and BAI2 3-way reconciliation.</p>
           </li>
           <li>
             <a class="doc-link" href="https://github.com/krishj9/IP-Renewal-Platform-Azure/blob/main/docs/architecture/SPEC-payment-rails-and-reconciliation.md">Payment Rails &amp; Bank Reconciliation Spec</a>
@@ -309,18 +309,18 @@
           </li>
           <li style="border-top:none;padding-top:0;">
             <a class="doc-link" href="https://github.com/krishj9/IP-Renewal-Platform-Azure/blob/main/docs/plans/slice-06-nacha-and-virtual-card-sftp.md">Slice 6: NACHA &amp; Virtual Card SFTP</a>
-            <span class="badge plan">PLANNED</span>
-            <p class="doc-desc">94-char NACHA <code>CCD</code>/<code>CTX</code> &amp; commercial Virtual Card batches with PGP encryption and 2-stage SFTP acks.</p>
+            <span class="badge ok">COMPLETED</span>
+            <p class="doc-desc">94-char NACHA <code>CCD</code>/<code>CTX</code> &amp; commercial Virtual Card batches with OpenPGP encryption and 2-stage SFTP acks/returns.</p>
           </li>
           <li style="border-top:none;padding-top:0;">
             <a class="doc-link" href="https://github.com/krishj9/IP-Renewal-Platform-Azure/blob/main/docs/plans/slice-07-positive-pay-controls.md">Slice 7: Positive Pay Controls</a>
-            <span class="badge plan">PLANNED</span>
+            <span class="badge ok">COMPLETED</span>
             <p class="doc-desc">Check/ACH issue allowlist transmission, inbound exceptions, dual-control <code>PAY</code>, and T-15m fail-closed <code>RETURN</code>.</p>
           </li>
           <li style="border-top:none;padding-top:0;">
             <a class="doc-link" href="https://github.com/krishj9/IP-Renewal-Platform-Azure/blob/main/docs/plans/slice-08-bai2-three-way-reconciliation.md">Slice 8: BAI2 &amp; 3-Way Cash Recon</a>
-            <span class="badge plan">PLANNED</span>
-            <p class="doc-desc">ANSI X9 BAI2 parser, deterministic 3-way matching, bounded variance journal, and Suspense Ledger.</p>
+            <span class="badge ok">COMPLETED</span>
+            <p class="doc-desc">ANSI X9 BAI2 parser, deterministic 4-pass 3-way matching, bounded variance journal, and Suspense Ledger.</p>
           </li>
           <li style="border-top:none;padding-top:0;">
             <a class="doc-link" href="https://github.com/krishj9/IP-Renewal-Platform-Azure/blob/main/docs/plans/slice-04-e2e-cicd-and-aks.md">Slice 4: E2E, CI/CD &amp; AKS Hardening</a>

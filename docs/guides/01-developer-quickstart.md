@@ -1,6 +1,6 @@
 # 01 — Developer Quickstart Guide
 
-Everything you need to go from a fresh clone of the **IP & Trademark Management MVP** to a running local stack (`.NET 11` Modular Monolith + `Angular 22` SPA + PostgreSQL 16 + RabbitMQ + Azurite + Mock SFTP) and passing 120-test verification suite.
+Everything you need to go from a fresh clone of the **IP & Trademark Management MVP** to a running local stack (`.NET 11` Modular Monolith + `Angular 22` SPA + PostgreSQL 16 + RabbitMQ + Azurite + Mock SFTP) and passing 137-test verification suite.
 
 ---
 
@@ -68,7 +68,7 @@ Optional overrides can be placed in `infra/.env` (modeled on `infra/.env.example
 | `ip-platform-postgres` | `postgres:16-alpine` | `5432` | DB `ip_platform`, user `ip_user`, pass `ip_local_dev_password` | Single DB with 4 isolated schemas (`ops`, `tenancy`, `docketing`, `payments`) |
 | `ip-platform-rabbitmq` | `rabbitmq:3-management-alpine` | `5672` (AMQP), `15672` (Management UI) | `guest` / `guest` | MassTransit transport (`renewals-dispatch`, `docket-event-verified`, `check-pto-status`, `renewal-confirmed`, `check-payment-rail-status`, `invoice-funded`) |
 | `ip-platform-azurite` | `mcr.microsoft.com/azure-storage/azurite:latest` | `10000` (Blob), `10001` (Queue), `10002` (Table) | `UseDevelopmentStorage=true` | Local Azure Blob Storage emulator storing Grant & Receipt PDFs in `ip-documents` |
-| `ip-platform-sftp` | `atmoz/sftp:latest` | `2222` | `pto_bulk` / `pto_local_pass` (dir `/upload`) | Mock USPTO bulk deposit-account CSV drop server (`MockBulkPtoAdapter`) |
+| `ip-platform-sftp` | `atmoz/sftp:latest` | `2222` | `pto_bulk` / `pto_local_pass` (dir `/upload`) | Mock SFTP server for USPTO Bulk CSV, PGP-encrypted NACHA (`CCD`/`CTX`) & Virtual Card batches, Positive Pay issue/decision/exception files, and ANSI BAI2 bank statements |
 
 ---
 
@@ -79,7 +79,7 @@ In `Development` mode, `backend/src/Host.Api/appsettings.Development.json` sets 
 1. `OpsAuditDbContext` (`ops` schema — `20261225172118_InitialOpsAudit`, `20261225193308_AddExceptionTickets`)
 2. `TenancyDbContext` (`tenancy` schema — `20261225172119_InitialTenancy`)
 3. `DocketingDbContext` (`docketing` schema — `20261225191349_InitialDocketing`)
-4. `PaymentsDbContext` (`payments` schema — `20261225193305_InitialPayments`, `20261226091245_AddCardAndAchApiRails`; `20` tables total across all 4 schemas)
+4. `PaymentsDbContext` (`payments` schema — `InitialPayments`, `AddCardAndAchApiRails`, `AddNachaAndVirtualCardBatches`, `AddPositivePayControls`, `AddBai2AndThreeWayReconciliation`; `29` tables total across all 4 schemas)
 
 Start `IpPlatform.Host.Api` on port `5080` (matching `frontend/src/environments/environment.development.ts`):
 
@@ -173,12 +173,16 @@ In local development (`environment.devMode === true`), `DevRoleSwitcherComponent
    - Switch **Role** → `PLATFORM_OPS`.
    - Toggle Mock PTO modes (`API_REST` → `TIMEOUT`, `BULK_CSV` → `PARTIAL_FAIL`, `LOCAL_AGENT` → `FEE_VARIANCE`) or Card/ACH rail modes (`CREDIT_CARD_API` → `TIMEOUT` / `HARD_DECLINE`, `ACH_API` → `RETURN_R29`), or send a **Signed HMAC Webhook** (`payment_intent.captured`, `charge.dispute.created`, `ach.transfer.settled`, `ach.transfer.returned` `R29`, `ach.transfer.noc` `C01`).
    - Select an `OPEN` ticket from the SLA-prioritized Exception Queue and submit `CONTROLLED_RETRY`, `APPROVE_FEE_VARIANCE`, or `MANUAL_RECEIPT` (with a PDF upload).
+6. **Treasury SFTP Batches, Positive Pay Controls & BAI2 3-Way Reconciliation (`/ops` — Slices 6–8)**:
+   - **Treasury SFTP Batches (Slice 6):** Generate PGP-encrypted 94-character NACHA (`CCD`/`CTX`) and Virtual Card (`H`/`D`/`T`) batches onto `atmoz/sftp:/upload/outbound/*` with `.sha256` sidecars, then ingest bank ACKs, returns, and settlement files.
+   - **Positive Pay Cutoff Queue (Slice 7):** Transmit authorized check/ACH issue files, ingest suspect items, and exercise dual-control `PAY` override (`FINANCE_APPROVER` with separation-of-duties enforcement) or fail-closed `T-15m` auto-`RETURN`.
+   - **BAI2 3-Way Cash Reconciliation & Suspense Ledger (Slice 8):** Ingest ANSI X9 BAI2 bank statements (`01`/`02`/`03`/`16`/`88`/`49`/`98`/`99`) to upgrade confirmed renewals from `RECEIPT_VERIFIED_AWAITING_BAI2` → `CASH_RECONCILED` (with automatic `<= \$25.00` variance journal entries) and resolve unexplained debits/credits from the Suspense Ledger.
 
 ---
 
-## 5. Running the Automated Test Suites (120 Tests)
+## 5. Running the Automated Test Suites (137 Tests)
 
-### Backend (`.NET 11` — 111 Tests across 5 Projects)
+### Backend (`.NET 11` — 128 Tests across 5 Projects)
 
 > [!IMPORTANT]
 > Docker must be running before executing `dotnet test`, because `IpPlatform.IntegrationTests` spins up real ephemeral containers (`postgres:16-alpine`, `rabbitmq:3-management-alpine`, `mcr.microsoft.com/azure-storage/azurite:latest`, and `atmoz/sftp:latest`) via Testcontainers.
@@ -192,9 +196,9 @@ dotnet test IpPlatform.slnx --verbosity normal
 | :--- | :---: | :--- |
 | `IpPlatform.Tenancy.UnitTests` | 15 | `Money` minor-unit math/currency guards, `Tenant`, `Subscription` (\$500 Standard Plan), `SoftwareInvoice` |
 | `IpPlatform.Docketing.UnitTests` | 14 | `DeterministicDeadlineCalculator` (US 3.5/7.5/11.5yr, EP annual, TM 10yr, weekend rollover, next-window rollover), PDF path sanitization |
-| `IpPlatform.Payments.UnitTests` | 25 | Golden Rules #1–#5 inside `RenewalOrder` & `RenewalInvoice`, `IdempotencyKey` retry increments, `SlaPriorityCalculator`, ABA mod-10 routing, raw-PAN rejection, consumer SEC code block, 3-strike micro-deposit lockout, Card Auth/Capture/Dispute, and ACH `R01`/`R29` rules |
-| `IpPlatform.ArchitectureTests` | 40 | `NetArchTest` (`DependencyRuleTests`): pure Domain layers, zero cross-module references across all 4 Bounded Contexts, zero `float`/`double` properties, zero raw payment-card property names (`CardNumber`/`Pan`/`Cvv`/`Cvc`), and zero `HttpClient` dependencies in `Payments.Application` |
-| `IpPlatform.IntegrationTests` | 17 | Full HTTP + PostgreSQL + RabbitMQ + Azurite + SFTP flows (`SliceOneIntegrationTests`, `SliceTwoIntegrationTests`, `SliceThreeIntegrationTests`, `SliceFivePaymentRailTests`), HMAC-SHA256 webhook replay/dedup/chargeback/R29 verification, audit trigger immutability, rollback safety, cross-tenant `404` isolation |
+| `IpPlatform.Payments.UnitTests` | 33 | Golden Rules #1–#5 inside `RenewalOrder` & `RenewalInvoice`, `IdempotencyKey` retry increments, `SlaPriorityCalculator`, ABA mod-10 routing, raw-PAN rejection, consumer SEC code block, 3-strike micro-deposit lockout, Card Auth/Capture/Dispute, ACH `R01`/`R29`, NACHA entry-hash wrapping & batch immutability, Positive Pay dual-control & cutoff auto-`RETURN`, and 4-pass 3-way cash reconciliation (`<= \$25.00` variance vs. `> \$25.00` exception) |
+| `IpPlatform.ArchitectureTests` | 44 | `NetArchTest` (`DependencyRuleTests`): pure Domain layers, zero cross-module references across all 4 Bounded Contexts, zero `float`/`double` properties, zero raw payment-card property names (`CardNumber`/`Pan`/`Cvv`/`Cvc`), zero `HttpClient` dependencies in `Payments.Application`, and `Org.BouncyCastle`/`Azure.Security.KeyVault` restricted strictly to `Infrastructure` |
+| `IpPlatform.IntegrationTests` | 22 | Full HTTP + PostgreSQL + RabbitMQ + Azurite + SFTP flows (`SliceOne` through `SliceThree`, `SliceFivePaymentRailTests`, `SliceSixSftpBatchIntegrationTests`, `SliceSevenPositivePayTests`, `SliceEightBai2ReconciliationTests`): HMAC-SHA256 webhooks, 94-char NACHA/Virtual Card PGP SFTP + tamper detection, Positive Pay dual-control & cutoff defaults, ANSI BAI2 `88` continuation + control-total rejection + 3-way reconciliation + suspense resolution, audit trigger immutability, and cross-tenant `404` isolation |
 
 Run a single test project when iterating quickly on domain logic (no Docker needed for unit/arch projects):
 
@@ -228,7 +232,7 @@ docker compose -f infra/docker-compose.yml down -v
 
 ## 7. Next Guides & Architecture References
 
-- [02 — API & Domain Cookbook (`BR-01`–`BR-09` + Slice 5)](02-api-and-domain-cookbook.md)
+- [02 — API & Domain Cookbook (`BR-01`–`BR-09` + Slices 5–8)](02-api-and-domain-cookbook.md)
 - [03 — Azure / AKS Deployment Runbook](03-azure-aks-deployment-runbook.md)
 - [04 — Running Locally in Kubernetes (Minikube)](04-local-kubernetes-minikube.md)
-- [As-Built Core System LLD (`Slices 0–3 & 5`)](../architecture/LLD-core-system.md) · [Payment Rails & Bank Reconciliation Spec (`Slices 5–8`)](../architecture/SPEC-payment-rails-and-reconciliation.md)
+- [As-Built Core System LLD (`Slices 0–3 & 5–8`)](../architecture/LLD-core-system.md) · [Payment Rails & Bank Reconciliation Spec (`Slices 5–8`)](../architecture/SPEC-payment-rails-and-reconciliation.md)

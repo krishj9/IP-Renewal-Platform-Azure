@@ -5,7 +5,7 @@
 - **BRD IDs**: `BR-06, BR-07, BR-08`
 - **Technical Specification Reference**: [SPEC-payment-rails-and-reconciliation.md](../architecture/SPEC-payment-rails-and-reconciliation.md) (§2.2)
 - **As-Built Baseline Reference**: [LLD-core-system.md](../architecture/LLD-core-system.md)
-- **Status**: **PLANNED** (`01-planner` — awaiting user approval before `02-builder`).
+- **Status**: **COMPLETED** (`01-planner` -> `02-builder` -> `03-reviewer` -> `04-qa` -> `05-deployer`).
 
 ## 1. Domain Layer (Pure .NET 11)
 - **Aggregates / Entities** (`backend/src/Modules/Payments/IpPlatform.Modules.Payments.Domain/`):

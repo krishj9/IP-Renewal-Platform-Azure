@@ -1,13 +1,17 @@
 using IpPlatform.BuildingBlocks.Infrastructure.Persistence;
 using IpPlatform.Modules.Payments.Application.Ports;
+using IpPlatform.Modules.Payments.Infrastructure.Bai2;
+using IpPlatform.Modules.Payments.Infrastructure.BatchGenerators;
 using IpPlatform.Modules.Payments.Infrastructure.Persistence;
 using IpPlatform.Modules.Payments.Infrastructure.Persistence.Repositories;
 using IpPlatform.Modules.Payments.Infrastructure.PtoAdapters;
 using IpPlatform.Modules.Payments.Infrastructure.RailAdapters;
 using IpPlatform.Modules.Payments.Infrastructure.Security;
+using IpPlatform.Modules.Payments.Infrastructure.Sftp;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace IpPlatform.Modules.Payments.Infrastructure;
 
@@ -46,7 +50,22 @@ public static class PaymentsModuleExtensions
         services.AddScoped<ITenantPaymentInstrumentRepository, TenantPaymentInstrumentRepository>();
         services.AddScoped<IPaymentInstructionRepository, PaymentInstructionRepository>();
         services.AddScoped<IInboundWebhookInboxStore, InboundWebhookInboxStore>();
+        services.AddScoped<IDisbursementBatchRepository, DisbursementBatchRepository>();
+        services.AddScoped<IPositivePayIssueRepository, PositivePayIssueRepository>();
+        services.AddScoped<IPositivePayExceptionRepository, PositivePayExceptionRepository>();
+        services.AddScoped<IBai2StatementRepository, Bai2StatementRepository>();
+        services.AddScoped<ICashReconciliationRepository, CashReconciliationRepository>();
+        services.AddScoped<ISuspenseLedgerRepository, SuspenseLedgerRepository>();
         services.AddScoped<IPaymentsUnitOfWork, PaymentsUnitOfWork>();
+
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<IBai2StatementParser, AnsiBai2StatementParser>();
+        services.AddSingleton<IBatchFileGenerator<NachaEntryInstruction>, NachaFileGenerator>();
+        services.AddSingleton<IBatchFileGenerator<VirtualCardBatchInstruction>, VirtualCardBatchFileGenerator>();
+        services.AddSingleton<IBatchFileGenerator<PositivePayIssueInstruction>, PositivePayIssueFileGenerator>();
+        services.AddSingleton<IBatchFileGenerator<PositivePayDecisionInstruction>, PositivePayDecisionFileGenerator>();
+        services.AddSingleton<IPgpCryptoService, PgpCryptoService>();
+        services.AddSingleton<IBankSftpTransport, SshNetBankSftpTransport>();
 
         services.AddSingleton<IMockPtoModeStore, InMemoryMockPtoModeStore>();
         services.AddSingleton<MockApiPtoAdapter>();

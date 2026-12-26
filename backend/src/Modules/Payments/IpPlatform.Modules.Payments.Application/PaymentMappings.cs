@@ -44,6 +44,7 @@ internal static class PaymentMappings
         order.ActualPtoFeeMinorUnits,
         order.ActualAgentFeeMinorUnits,
         order.Status.ToString(),
+        order.CashReconciliationStatus.ToString(),
         order.AttemptCount,
         order.InstructedByActorId,
         order.InstructedAtUtc,

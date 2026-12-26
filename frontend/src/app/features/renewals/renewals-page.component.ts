@@ -114,6 +114,9 @@ interface RegisterInstrumentFormModel {
                       <span class="status-badge" [attr.data-status]="order.status">
                         {{ order.status }}
                       </span>
+                      @if (order.cashReconciliationStatus && order.cashReconciliationStatus !== 'UNRECONCILED') {
+                        <div class="sub">3-Way: <strong>{{ order.cashReconciliationStatus }}</strong></div>
+                      }
                       @if (order.lastExceptionReason) {
                         <div class="exc-note">{{ order.lastExceptionReason }}</div>
                       }

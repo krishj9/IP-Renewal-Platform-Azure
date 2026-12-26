@@ -59,6 +59,7 @@ export interface RenewalOrderDto {
   readonly actualPtoFeeMinorUnits: number | null;
   readonly actualAgentFeeMinorUnits: number | null;
   readonly status: RenewalOrderStatus;
+  readonly cashReconciliationStatus?: string;
   readonly attemptCount: number;
   readonly instructedByActorId: string | null;
   readonly instructedAtUtc: string | null;
@@ -246,4 +247,98 @@ export interface WebhookProcessResultDto {
   readonly paymentInstructionId: string | null;
   readonly resultingStatus: string | null;
   readonly exceptionTicketId: string | null;
+}
+
+export interface DisbursementBatchItemDto {
+  readonly id: string;
+  readonly renewalOrderId: string;
+  readonly idempotencyKey: string;
+  readonly traceNumber: string;
+  readonly sequenceNumber: number;
+  readonly amountMinorUnits: number;
+  readonly currency: string;
+  readonly status: string;
+  readonly returnCode: string | null;
+  readonly detail: string | null;
+}
+
+export interface DisbursementBatchDto {
+  readonly id: string;
+  readonly tenantId: string;
+  readonly batchNumber: string;
+  readonly rail: 'NACHA_ACH' | 'VIRTUAL_CARD';
+  readonly secCode: string | null;
+  readonly fileDate: string;
+  readonly fileIdModifier: string;
+  readonly encryptedFileName: string;
+  readonly plaintextSha256: string;
+  readonly ciphertextSha256: string;
+  readonly recipientPgpFingerprint: string | null;
+  readonly recordCount: number;
+  readonly entryHash: string | null;
+  readonly totalDebitMinorUnits: number;
+  readonly totalCreditMinorUnits: number;
+  readonly currency: string;
+  readonly status: string;
+  readonly ackDetail: string | null;
+  readonly createdAtUtc: string;
+  readonly uploadedAtUtc: string | null;
+  readonly ackedAtUtc: string | null;
+  readonly items: readonly DisbursementBatchItemDto[];
+}
+
+export interface BankInboundIngestionResultDto {
+  readonly filesProcessed: number;
+  readonly itemsUpdated: number;
+  readonly exceptionsOpened: number;
+  readonly summaryNotes: readonly string[];
+}
+
+export interface PositivePayExceptionDto {
+  readonly id: string;
+  readonly tenantId: string;
+  readonly positivePayIssueId: string | null;
+  readonly exceptionTicketId: string | null;
+  readonly bankItemReference: string;
+  readonly instrumentKind: 'CHECK' | 'ACH_DEBIT_RULE';
+  readonly presentedSerialOrCompanyId: string;
+  readonly presentedPayeeName: string;
+  readonly presentedAmountMinorUnits: number;
+  readonly currency: string;
+  readonly issuedPayeeName: string | null;
+  readonly issuedAmountMinorUnits: number | null;
+  readonly mismatchReason: string;
+  readonly cutoffAtUtc: string;
+  readonly status: string;
+  readonly decision: 'PAY' | 'RETURN' | null;
+  readonly decidedByActorId: string | null;
+  readonly decisionNotes: string | null;
+  readonly decidedAtUtc: string | null;
+  readonly createdAtUtc: string;
+}
+
+export interface CashReconciliationSummaryDto {
+  readonly statementsIngested: number;
+  readonly totalMatches: number;
+  readonly exactMatches: number;
+  readonly toleranceVarianceMatches: number;
+  readonly openSuspenseCount: number;
+  readonly openSuspenseTotalMinorUnits: number;
+  readonly currency: string;
+}
+
+export interface SuspenseLedgerEntryDto {
+  readonly id: string;
+  readonly tenantId: string;
+  readonly bai2LineId: string;
+  readonly exceptionTicketId: string | null;
+  readonly suspenseType: string;
+  readonly amountMinorUnits: number;
+  readonly currency: string;
+  readonly status: 'OPEN' | 'ALLOCATED' | 'WRITTEN_OFF';
+  readonly reason: string;
+  readonly resolutionNotes: string | null;
+  readonly resolvedByActorId: string | null;
+  readonly createdAtUtc: string;
+  readonly resolvedAtUtc: string | null;
 }

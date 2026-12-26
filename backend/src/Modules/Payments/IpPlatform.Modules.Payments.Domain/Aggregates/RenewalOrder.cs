@@ -25,6 +25,7 @@ public sealed class RenewalOrder : AggregateRoot<Guid>
     public long? ActualAgentFeeMinorUnits { get; private set; }
 
     public RenewalOrderStatus Status { get; private set; }
+    public CashReconciliationStatus CashReconciliationStatus { get; private set; } = CashReconciliationStatus.UNRECONCILED;
     public int AttemptCount { get; private set; }
     public string? InstructedByActorId { get; private set; }
     public DateTimeOffset? InstructedAtUtc { get; private set; }
@@ -301,6 +302,7 @@ public sealed class RenewalOrder : AggregateRoot<Guid>
         ExternalReceiptReference = externalReceiptReference.Trim();
         ConfirmedAtUtc = nowUtc;
         Status = RenewalOrderStatus.CONFIRMED_PAID;
+        CashReconciliationStatus = CashReconciliationStatus.RECEIPT_VERIFIED_AWAITING_BAI2;
         LastExceptionReason = null;
         UpdatedAtUtc = nowUtc;
 
@@ -335,6 +337,31 @@ public sealed class RenewalOrder : AggregateRoot<Guid>
 
         Status = RenewalOrderStatus.APPROVED;
         LastExceptionReason = null;
+        UpdatedAtUtc = nowUtc;
+    }
+
+    /// <summary>
+    /// Slice 8 3-Way Reconciliation invariant: an order reaches treasury-final CASH_RECONCILED
+    /// only when Leg 1 (Approved Obligation), Leg 2 (BAI2 16 Bank Settlement), and Leg 3 (Stored Receipt PDF) are all verified.
+    /// </summary>
+    public void MarkCashReconciled(DateTimeOffset nowUtc)
+    {
+        if (Status != RenewalOrderStatus.CONFIRMED_PAID || !ConfirmedReceiptDocumentId.HasValue)
+        {
+            throw new DomainException(
+                "THREE_WAY_LEG3_RECEIPT_REQUIRED",
+                "Cannot mark order CASH_RECONCILED before Leg 3 PTO Receipt PDF is confirmed.",
+                httpStatusCode: 409);
+        }
+
+        CashReconciliationStatus = CashReconciliationStatus.CASH_RECONCILED;
+        UpdatedAtUtc = nowUtc;
+    }
+
+    public void MarkCashVarianceException(string reason, DateTimeOffset nowUtc)
+    {
+        CashReconciliationStatus = CashReconciliationStatus.CASH_VARIANCE_EXCEPTION;
+        LastExceptionReason = Truncate(reason, 500);
         UpdatedAtUtc = nowUtc;
     }
 

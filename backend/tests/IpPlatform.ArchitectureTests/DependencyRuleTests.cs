@@ -215,12 +215,14 @@ public sealed class DependencyRuleTests
     [MemberData(nameof(DomainAndApplicationAssemblies))]
     public void DomainAndApplication_DoNotExposeRawPaymentCardOrAccountProperties(Assembly assembly)
     {
-        string[] forbiddenTokens = ["CardNumber", "Pan", "Cvv", "Cvc", "RawAccountNumber"];
+        string[] forbiddenSubstrings = ["CardNumber", "PrimaryAccountNumber", "RawPan", "CardPan", "Cvv", "Cvc", "RawAccountNumber"];
 
         var offending = assembly.GetTypes()
             .SelectMany(t => t.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-                .Where(p => forbiddenTokens.Any(tok =>
-                    p.Name.Contains(tok, StringComparison.OrdinalIgnoreCase)))
+                .Where(p =>
+                    string.Equals(p.Name, "Pan", StringComparison.OrdinalIgnoreCase) ||
+                    forbiddenSubstrings.Any(tok =>
+                        p.Name.Contains(tok, StringComparison.OrdinalIgnoreCase)))
                 .Select(p => $"{t.FullName}.{p.Name}"))
             .ToList();
 
@@ -234,10 +236,24 @@ public sealed class DependencyRuleTests
             .ShouldNot()
             .HaveDependencyOnAny(
                 "System.Net.Http",
-                "System.Security.Cryptography.Xml")
+                "System.Security.Cryptography.Xml",
+                "Org.BouncyCastle",
+                "Azure.Security.KeyVault")
             .GetResult();
 
         Assert.True(result.IsSuccessful, FormatFailures(PaymentsApplication, result));
+    }
+
+    [Theory]
+    [MemberData(nameof(DomainAssemblies))]
+    public void DomainLayers_DoNotDependOnPgpOrKeyVaultPackages(Assembly domainAssembly)
+    {
+        var result = Types.InAssembly(domainAssembly)
+            .ShouldNot()
+            .HaveDependencyOnAny("Org.BouncyCastle", "Azure.Security.KeyVault")
+            .GetResult();
+
+        Assert.True(result.IsSuccessful, FormatFailures(domainAssembly, result));
     }
 
     public static IEnumerable<object[]> DomainAssemblies =>

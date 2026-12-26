@@ -131,6 +131,9 @@ app.MapTenancyEndpoints();
 app.MapDocketingEndpoints();
 app.MapPaymentsEndpoints();
 app.MapPaymentRailEndpoints();
+app.MapDisbursementBatchEndpoints();
+app.MapPositivePayEndpoints();
+app.MapBai2ReconciliationEndpoints();
 
 app.Run();
 

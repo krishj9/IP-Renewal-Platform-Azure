@@ -39,6 +39,7 @@ public sealed record RenewalOrderDto(
     long? ActualPtoFeeMinorUnits,
     long? ActualAgentFeeMinorUnits,
     string Status,
+    string CashReconciliationStatus,
     int AttemptCount,
     string? InstructedByActorId,
     DateTimeOffset? InstructedAtUtc,

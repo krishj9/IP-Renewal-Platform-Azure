@@ -52,6 +52,12 @@ public sealed class RenewalOrderConfiguration : IEntityTypeConfiguration<Renewal
         builder.Property(x => x.ActualPtoFeeMinorUnits).HasColumnName("actual_pto_minor_units");
         builder.Property(x => x.ActualAgentFeeMinorUnits).HasColumnName("actual_agent_minor_units");
         builder.Property(x => x.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(32).IsRequired();
+        builder.Property(x => x.CashReconciliationStatus)
+            .HasColumnName("cash_reconciliation_status")
+            .HasConversion<string>()
+            .HasMaxLength(40)
+            .HasDefaultValue(Domain.Enums.CashReconciliationStatus.UNRECONCILED)
+            .IsRequired();
         builder.Property(x => x.AttemptCount).HasColumnName("attempt_count").HasDefaultValue(0).IsRequired();
         builder.Property(x => x.InstructedByActorId).HasColumnName("instructed_by_actor_id").HasMaxLength(120);
         builder.Property(x => x.InstructedAtUtc).HasColumnName("instructed_at_utc");
