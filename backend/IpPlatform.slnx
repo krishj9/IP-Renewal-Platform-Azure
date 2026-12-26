@@ -9,6 +9,16 @@
     <Project Path="src/Modules/Tenancy/IpPlatform.Modules.Tenancy.Application/IpPlatform.Modules.Tenancy.Application.csproj" />
     <Project Path="src/Modules/Tenancy/IpPlatform.Modules.Tenancy.Infrastructure/IpPlatform.Modules.Tenancy.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Docketing/">
+    <Project Path="src/Modules/Docketing/IpPlatform.Modules.Docketing.Domain/IpPlatform.Modules.Docketing.Domain.csproj" />
+    <Project Path="src/Modules/Docketing/IpPlatform.Modules.Docketing.Application/IpPlatform.Modules.Docketing.Application.csproj" />
+    <Project Path="src/Modules/Docketing/IpPlatform.Modules.Docketing.Infrastructure/IpPlatform.Modules.Docketing.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Payments/">
+    <Project Path="src/Modules/Payments/IpPlatform.Modules.Payments.Domain/IpPlatform.Modules.Payments.Domain.csproj" />
+    <Project Path="src/Modules/Payments/IpPlatform.Modules.Payments.Application/IpPlatform.Modules.Payments.Application.csproj" />
+    <Project Path="src/Modules/Payments/IpPlatform.Modules.Payments.Infrastructure/IpPlatform.Modules.Payments.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/OpsAudit/">
     <Project Path="src/Modules/OpsAudit/IpPlatform.Modules.OpsAudit.Domain/IpPlatform.Modules.OpsAudit.Domain.csproj" />
     <Project Path="src/Modules/OpsAudit/IpPlatform.Modules.OpsAudit.Application/IpPlatform.Modules.OpsAudit.Application.csproj" />
@@ -19,6 +29,8 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/IpPlatform.Tenancy.UnitTests/IpPlatform.Tenancy.UnitTests.csproj" />
+    <Project Path="tests/IpPlatform.Docketing.UnitTests/IpPlatform.Docketing.UnitTests.csproj" />
+    <Project Path="tests/IpPlatform.Payments.UnitTests/IpPlatform.Payments.UnitTests.csproj" />
     <Project Path="tests/IpPlatform.ArchitectureTests/IpPlatform.ArchitectureTests.csproj" />
     <Project Path="tests/IpPlatform.IntegrationTests/IpPlatform.IntegrationTests.csproj" />
   </Folder>

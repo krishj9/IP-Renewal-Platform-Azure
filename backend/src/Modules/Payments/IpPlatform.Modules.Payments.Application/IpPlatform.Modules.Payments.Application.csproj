@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\IpPlatform.BuildingBlocks.Domain\IpPlatform.BuildingBlocks.Domain.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\IpPlatform.BuildingBlocks.Application\IpPlatform.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\IpPlatform.Modules.Payments.Domain\IpPlatform.Modules.Payments.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
+    <PackageReference Include="MediatR" Version="15.0.0" />
+  </ItemGroup>
+</Project>

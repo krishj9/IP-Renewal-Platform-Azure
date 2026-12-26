@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Pure .NET 11 BCL + BuildingBlocks.Domain only: ZERO external NuGet packages -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\IpPlatform.BuildingBlocks.Domain\IpPlatform.BuildingBlocks.Domain.csproj" />
+  </ItemGroup>
+</Project>

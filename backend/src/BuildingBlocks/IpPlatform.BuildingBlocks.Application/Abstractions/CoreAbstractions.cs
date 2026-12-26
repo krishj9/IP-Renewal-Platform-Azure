@@ -23,6 +23,11 @@ public interface IRequestContext
     string CorrelationId { get; }
 }
 
+public interface IRequestContextSetter
+{
+    void Populate(Guid? tenantId, string actorId, string role, string correlationId);
+}
+
 public interface IIntegrationEvent
 {
     Guid EventId { get; }

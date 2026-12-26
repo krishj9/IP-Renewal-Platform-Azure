@@ -1,0 +1,54 @@
+using IpPlatform.BuildingBlocks.Infrastructure.Persistence;
+using IpPlatform.Modules.Payments.Application.Ports;
+using IpPlatform.Modules.Payments.Infrastructure.Persistence;
+using IpPlatform.Modules.Payments.Infrastructure.Persistence.Repositories;
+using IpPlatform.Modules.Payments.Infrastructure.PtoAdapters;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace IpPlatform.Modules.Payments.Infrastructure;
+
+public static class PaymentsModuleExtensions
+{
+    public static IServiceCollection AddPaymentsModule(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("DefaultConnection")
+            ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
+
+        services.AddScoped<AuditSaveChangesInterceptor>();
+
+        services.AddDbContext<PaymentsDbContext>((sp, options) =>
+        {
+            var auditInterceptor = sp.GetRequiredService<AuditSaveChangesInterceptor>();
+            options.UseNpgsql(connectionString, npgsql =>
+                npgsql.MigrationsHistoryTable("__EFMigrationsHistory", PaymentsDbContext.Schema))
+                .AddInterceptors(auditInterceptor);
+        });
+
+        var sftpSection = configuration.GetSection(SftpOptions.SectionName);
+        services.Configure<SftpOptions>(options =>
+        {
+            options.Host = string.IsNullOrWhiteSpace(sftpSection["Host"]) ? "localhost" : sftpSection["Host"]!;
+            options.Port = int.TryParse(sftpSection["Port"], out var port) ? port : 2222;
+            options.Username = string.IsNullOrWhiteSpace(sftpSection["Username"]) ? "pto_bulk" : sftpSection["Username"]!;
+            options.Password = string.IsNullOrWhiteSpace(sftpSection["Password"]) ? "pto_local_pass" : sftpSection["Password"]!;
+            options.UploadDirectory = string.IsNullOrWhiteSpace(sftpSection["UploadDirectory"]) ? "/upload" : sftpSection["UploadDirectory"]!;
+        });
+
+        services.AddScoped<IRenewalOrderRepository, RenewalOrderRepository>();
+        services.AddScoped<IPtoTransactionRepository, PtoTransactionRepository>();
+        services.AddScoped<IRenewalInvoiceRepository, RenewalInvoiceRepository>();
+        services.AddScoped<IPaymentsUnitOfWork, PaymentsUnitOfWork>();
+
+        services.AddSingleton<IMockPtoModeStore, InMemoryMockPtoModeStore>();
+        services.AddSingleton<MockApiPtoAdapter>();
+        services.AddSingleton<MockBulkPtoAdapter>();
+        services.AddSingleton<MockAgentPtoAdapter>();
+        services.AddSingleton<IPtoGatewayResolver, PtoGatewayResolver>();
+
+        return services;
+    }
+}

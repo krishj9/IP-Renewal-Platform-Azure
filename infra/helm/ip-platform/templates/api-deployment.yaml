@@ -42,6 +42,8 @@ spec:
               value: {{ .Values.azure.storageAccountName | quote }}
             - name: AzureBlob__ContainerName
               value: {{ .Values.azure.storageContainerName | quote }}
+            - name: AzureBlob__CreateContainerIfNotExists
+              value: "false"
             - name: Database__ApplyMigrationsOnStartup
               value: {{ .Values.api.applyMigrationsOnStartup | quote }}
             {{- range $idx, $origin := .Values.api.allowedOrigins }}

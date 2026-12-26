@@ -101,7 +101,7 @@ public sealed class AuditSaveChangesInterceptor(
 
             var entityId = ResolveEntityId(entry);
             var (beforeJson, afterJson) = BuildSnapshots(entry);
-            var action = ResolveAction(entityTypeName, entry.State);
+            var action = ResolveAction(entry, entityTypeName);
 
             entries.Add(new AuditWriteRequest(
                 Id: Guid.CreateVersion7(),
@@ -155,17 +155,71 @@ public sealed class AuditSaveChangesInterceptor(
         return string.Empty;
     }
 
-    private static string ResolveAction(string entityType, EntityState state) =>
-        (entityType, state) switch
+    private static string ResolveAction(EntityEntry entry, string entityType)
+    {
+        if (string.Equals(entityType, "DocketEvent", StringComparison.Ordinal) &&
+            entry.State == EntityState.Modified &&
+            entry.Metadata.FindProperty("VerificationStatus") is not null)
+        {
+            var statusProp = entry.Property("VerificationStatus");
+            if (statusProp.IsModified &&
+                string.Equals(statusProp.CurrentValue?.ToString(), "VERIFIED", StringComparison.Ordinal))
+            {
+                return "DOCKET_EVENT_VERIFIED";
+            }
+        }
+
+        if (string.Equals(entityType, "RenewalOrder", StringComparison.Ordinal) &&
+            entry.State == EntityState.Modified &&
+            entry.Metadata.FindProperty("Status") is not null)
+        {
+            var statusProp = entry.Property("Status");
+            if (statusProp.IsModified)
+            {
+                return statusProp.CurrentValue?.ToString() switch
+                {
+                    "INSTRUCTED_PAY" => "RENEWAL_INSTRUCTED_PAY",
+                    "INSTRUCTED_LAPSE" => "RENEWAL_INSTRUCTED_LAPSE",
+                    "APPROVED" => "RENEWAL_APPROVED",
+                    "DISPATCHED" => "RENEWAL_DISPATCHED",
+                    "AWAITING_CONFIRMATION" => "RENEWAL_AWAITING_CONFIRMATION",
+                    "CONFIRMED_PAID" => "RENEWAL_CONFIRMED_PAID",
+                    "EXCEPTION" => "RENEWAL_EXCEPTION_RAISED",
+                    _ => "RENEWAL_ORDER_UPDATED"
+                };
+            }
+        }
+
+        if (string.Equals(entityType, "ExceptionTicket", StringComparison.Ordinal) &&
+            entry.State == EntityState.Modified &&
+            entry.Metadata.FindProperty("Status") is not null)
+        {
+            var statusProp = entry.Property("Status");
+            if (statusProp.IsModified &&
+                string.Equals(statusProp.CurrentValue?.ToString(), "RESOLVED", StringComparison.Ordinal))
+            {
+                return "EXCEPTION_TICKET_RESOLVED";
+            }
+        }
+
+        return (entityType, entry.State) switch
         {
             ("Tenant", EntityState.Added) => "TENANT_ONBOARDED",
             ("Subscription", EntityState.Added) => "SUBSCRIPTION_ACTIVATED",
             ("SoftwareInvoice", EntityState.Added) => "SOFTWARE_INVOICE_ISSUED",
+            ("IpAsset", EntityState.Added) => "IP_ASSET_CREATED",
+            ("DocketEvent", EntityState.Added) => "DOCKET_EVENT_CREATED",
+            ("DocumentAttachment", EntityState.Added) => "DOCUMENT_ATTACHED",
+            ("RenewalOrder", EntityState.Added) => "RENEWAL_ORDER_CREATED",
+            ("PtoTransaction", EntityState.Added) => "PTO_TRANSACTION_CREATED",
+            ("RenewalInvoice", EntityState.Added) => "RENEWAL_INVOICE_ISSUED",
+            ("ExceptionTicket", EntityState.Added) => "EXCEPTION_TICKET_CREATED",
             (_, EntityState.Added) => $"{ToUpperSnake(entityType)}_CREATED",
             (_, EntityState.Modified) => $"{ToUpperSnake(entityType)}_UPDATED",
             (_, EntityState.Deleted) => $"{ToUpperSnake(entityType)}_DELETED",
             _ => "ENTITY_CHANGED"
         };
+    }
 
     private static (string? BeforeJson, string AfterJson) BuildSnapshots(EntityEntry entry)
     {

@@ -1,3 +1,4 @@
+using Azure.Storage.Blobs;
 using MassTransit;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Npgsql;
@@ -45,5 +46,23 @@ public sealed class MassTransitHealthCheck(IBusControl busControl) : IHealthChec
             BusHealthStatus.Degraded => HealthCheckResult.Degraded(health.Description),
             _ => HealthCheckResult.Unhealthy(health.Description)
         });
+    }
+}
+
+public sealed class BlobStorageHealthCheck(BlobServiceClient blobServiceClient) : IHealthCheck
+{
+    public async Task<HealthCheckResult> CheckHealthAsync(
+        HealthCheckContext context,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await blobServiceClient.GetAccountInfoAsync(cancellationToken);
+            return HealthCheckResult.Healthy("Blob storage is reachable.");
+        }
+        catch (Exception ex)
+        {
+            return HealthCheckResult.Unhealthy("Blob storage readiness check failed.", ex);
+        }
     }
 }

@@ -43,11 +43,13 @@ public sealed class OpsAuditDbContext(DbContextOptions<OpsAuditDbContext> option
     public const string Schema = "ops";
 
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
+    public DbSet<ExceptionTicket> ExceptionTickets => Set<ExceptionTicket>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfiguration(new AuditEntryConfiguration());
+        modelBuilder.ApplyConfiguration(new ExceptionTicketConfiguration());
     }
 }
 

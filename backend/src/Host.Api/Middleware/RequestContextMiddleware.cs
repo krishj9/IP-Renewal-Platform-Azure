@@ -3,7 +3,7 @@ using IpPlatform.BuildingBlocks.Domain;
 
 namespace IpPlatform.Host.Api.Middleware;
 
-public sealed class HttpRequestContext : IRequestContext
+public sealed class HttpRequestContext : IRequestContext, IRequestContextSetter
 {
     public Guid? TenantId { get; private set; }
     public string ActorId { get; private set; } = string.Empty;
@@ -76,8 +76,8 @@ public sealed class RequestContextMiddleware(RequestDelegate next)
                 httpStatusCode: 400);
         }
 
-        var normalizedRole = rawRole.Trim().ToUpperInvariant();
-        if (!Roles.All.Contains(normalizedRole))
+        var rawNormalized = rawRole.Trim().ToUpperInvariant();
+        if (!Roles.All.Contains(rawNormalized))
         {
             throw new DomainException(
                 "INVALID_ROLE",
@@ -85,7 +85,8 @@ public sealed class RequestContextMiddleware(RequestDelegate next)
                 httpStatusCode: 400);
         }
 
-        requestContext.Populate(tenantId, rawActorId.Trim(), normalizedRole, correlationId);
+        var canonicalRole = Roles.Normalize(rawNormalized);
+        requestContext.Populate(tenantId, rawActorId.Trim(), canonicalRole, correlationId);
         await next(httpContext);
     }
 }

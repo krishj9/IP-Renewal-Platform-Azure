@@ -2,9 +2,15 @@ using System.Reflection;
 using IpPlatform.BuildingBlocks.Application.Abstractions;
 using IpPlatform.BuildingBlocks.Domain;
 using IpPlatform.BuildingBlocks.Infrastructure.Persistence;
+using IpPlatform.Modules.Docketing.Application;
+using IpPlatform.Modules.Docketing.Domain.Aggregates;
+using IpPlatform.Modules.Docketing.Infrastructure.Persistence;
 using IpPlatform.Modules.OpsAudit.Application.Ports;
 using IpPlatform.Modules.OpsAudit.Domain.Aggregates;
 using IpPlatform.Modules.OpsAudit.Infrastructure.Persistence;
+using IpPlatform.Modules.Payments.Application;
+using IpPlatform.Modules.Payments.Domain.Aggregates;
+using IpPlatform.Modules.Payments.Infrastructure.Persistence;
 using IpPlatform.Modules.Tenancy.Application;
 using IpPlatform.Modules.Tenancy.Domain.Aggregates;
 using IpPlatform.Modules.Tenancy.Infrastructure.Persistence;
@@ -22,6 +28,14 @@ public sealed class DependencyRuleTests
     private static readonly Assembly TenancyDomain = typeof(Tenant).Assembly;
     private static readonly Assembly TenancyApplication = typeof(TenancyApplicationMarker).Assembly;
     private static readonly Assembly TenancyInfrastructure = typeof(TenancyDbContext).Assembly;
+
+    private static readonly Assembly DocketingDomain = typeof(IpAsset).Assembly;
+    private static readonly Assembly DocketingApplication = typeof(DocketingApplicationMarker).Assembly;
+    private static readonly Assembly DocketingInfrastructure = typeof(DocketingDbContext).Assembly;
+
+    private static readonly Assembly PaymentsDomain = typeof(RenewalOrder).Assembly;
+    private static readonly Assembly PaymentsApplication = typeof(PaymentsApplicationMarker).Assembly;
+    private static readonly Assembly PaymentsInfrastructure = typeof(PaymentsDbContext).Assembly;
 
     private static readonly Assembly OpsAuditDomain = typeof(AuditEntry).Assembly;
     private static readonly Assembly OpsAuditApplication = typeof(IAuditEntryRepository).Assembly;
@@ -56,10 +70,17 @@ public sealed class DependencyRuleTests
                 "Microsoft.AspNetCore",
                 "MediatR",
                 "FluentValidation",
+                "Azure.Storage.Blobs",
+                "Azure.Identity",
+                "Renci.SshNet",
                 BuildingBlocksApplication.GetName().Name!,
                 BuildingBlocksInfrastructure.GetName().Name!,
                 TenancyApplication.GetName().Name!,
                 TenancyInfrastructure.GetName().Name!,
+                DocketingApplication.GetName().Name!,
+                DocketingInfrastructure.GetName().Name!,
+                PaymentsApplication.GetName().Name!,
+                PaymentsInfrastructure.GetName().Name!,
                 OpsAuditApplication.GetName().Name!,
                 OpsAuditInfrastructure.GetName().Name!,
                 HostApi.GetName().Name!)
@@ -79,8 +100,13 @@ public sealed class DependencyRuleTests
                 "Npgsql",
                 "MassTransit",
                 "Microsoft.AspNetCore",
+                "Azure.Storage.Blobs",
+                "Azure.Identity",
+                "Renci.SshNet",
                 BuildingBlocksInfrastructure.GetName().Name!,
                 TenancyInfrastructure.GetName().Name!,
+                DocketingInfrastructure.GetName().Name!,
+                PaymentsInfrastructure.GetName().Name!,
                 OpsAuditInfrastructure.GetName().Name!,
                 HostApi.GetName().Name!)
             .GetResult();
@@ -90,11 +116,17 @@ public sealed class DependencyRuleTests
 
     [Theory]
     [MemberData(nameof(TenancyAssemblies))]
-    public void TenancyModule_DoesNotDependOnOpsAuditModule(Assembly tenancyAssembly)
+    public void TenancyModule_DoesNotDependOnOtherModules(Assembly tenancyAssembly)
     {
         var result = Types.InAssembly(tenancyAssembly)
             .ShouldNot()
             .HaveDependencyOnAny(
+                DocketingDomain.GetName().Name!,
+                DocketingApplication.GetName().Name!,
+                DocketingInfrastructure.GetName().Name!,
+                PaymentsDomain.GetName().Name!,
+                PaymentsApplication.GetName().Name!,
+                PaymentsInfrastructure.GetName().Name!,
                 OpsAuditDomain.GetName().Name!,
                 OpsAuditApplication.GetName().Name!,
                 OpsAuditInfrastructure.GetName().Name!)
@@ -104,15 +136,63 @@ public sealed class DependencyRuleTests
     }
 
     [Theory]
+    [MemberData(nameof(DocketingAssemblies))]
+    public void DocketingModule_DoesNotDependOnOtherModules(Assembly docketingAssembly)
+    {
+        var result = Types.InAssembly(docketingAssembly)
+            .ShouldNot()
+            .HaveDependencyOnAny(
+                TenancyDomain.GetName().Name!,
+                TenancyApplication.GetName().Name!,
+                TenancyInfrastructure.GetName().Name!,
+                PaymentsDomain.GetName().Name!,
+                PaymentsApplication.GetName().Name!,
+                PaymentsInfrastructure.GetName().Name!,
+                OpsAuditDomain.GetName().Name!,
+                OpsAuditApplication.GetName().Name!,
+                OpsAuditInfrastructure.GetName().Name!)
+            .GetResult();
+
+        Assert.True(result.IsSuccessful, FormatFailures(docketingAssembly, result));
+    }
+
+    [Theory]
+    [MemberData(nameof(PaymentsAssemblies))]
+    public void PaymentsModule_DoesNotDependOnOtherModules(Assembly paymentsAssembly)
+    {
+        var result = Types.InAssembly(paymentsAssembly)
+            .ShouldNot()
+            .HaveDependencyOnAny(
+                TenancyDomain.GetName().Name!,
+                TenancyApplication.GetName().Name!,
+                TenancyInfrastructure.GetName().Name!,
+                DocketingDomain.GetName().Name!,
+                DocketingApplication.GetName().Name!,
+                DocketingInfrastructure.GetName().Name!,
+                OpsAuditDomain.GetName().Name!,
+                OpsAuditApplication.GetName().Name!,
+                OpsAuditInfrastructure.GetName().Name!)
+            .GetResult();
+
+        Assert.True(result.IsSuccessful, FormatFailures(paymentsAssembly, result));
+    }
+
+    [Theory]
     [MemberData(nameof(OpsAuditAssemblies))]
-    public void OpsAuditModule_DoesNotDependOnTenancyModule(Assembly opsAuditAssembly)
+    public void OpsAuditModule_DoesNotDependOnOtherModules(Assembly opsAuditAssembly)
     {
         var result = Types.InAssembly(opsAuditAssembly)
             .ShouldNot()
             .HaveDependencyOnAny(
                 TenancyDomain.GetName().Name!,
                 TenancyApplication.GetName().Name!,
-                TenancyInfrastructure.GetName().Name!)
+                TenancyInfrastructure.GetName().Name!,
+                DocketingDomain.GetName().Name!,
+                DocketingApplication.GetName().Name!,
+                DocketingInfrastructure.GetName().Name!,
+                PaymentsDomain.GetName().Name!,
+                PaymentsApplication.GetName().Name!,
+                PaymentsInfrastructure.GetName().Name!)
             .GetResult();
 
         Assert.True(result.IsSuccessful, FormatFailures(opsAuditAssembly, result));
@@ -134,12 +214,16 @@ public sealed class DependencyRuleTests
     public static IEnumerable<object[]> DomainAssemblies =>
     [
         [TenancyDomain],
+        [DocketingDomain],
+        [PaymentsDomain],
         [OpsAuditDomain]
     ];
 
     public static IEnumerable<object[]> ApplicationAssemblies =>
     [
         [TenancyApplication],
+        [DocketingApplication],
+        [PaymentsApplication],
         [OpsAuditApplication]
     ];
 
@@ -148,6 +232,20 @@ public sealed class DependencyRuleTests
         [TenancyDomain],
         [TenancyApplication],
         [TenancyInfrastructure]
+    ];
+
+    public static IEnumerable<object[]> DocketingAssemblies =>
+    [
+        [DocketingDomain],
+        [DocketingApplication],
+        [DocketingInfrastructure]
+    ];
+
+    public static IEnumerable<object[]> PaymentsAssemblies =>
+    [
+        [PaymentsDomain],
+        [PaymentsApplication],
+        [PaymentsInfrastructure]
     ];
 
     public static IEnumerable<object[]> OpsAuditAssemblies =>
@@ -162,6 +260,10 @@ public sealed class DependencyRuleTests
         [BuildingBlocksDomain],
         [TenancyDomain],
         [TenancyApplication],
+        [DocketingDomain],
+        [DocketingApplication],
+        [PaymentsDomain],
+        [PaymentsApplication],
         [OpsAuditDomain],
         [OpsAuditApplication]
     ];

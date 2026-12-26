@@ -10,6 +10,12 @@
     <ProjectReference Include="..\..\src\Modules\Tenancy\IpPlatform.Modules.Tenancy.Domain\IpPlatform.Modules.Tenancy.Domain.csproj" />
     <ProjectReference Include="..\..\src\Modules\Tenancy\IpPlatform.Modules.Tenancy.Application\IpPlatform.Modules.Tenancy.Application.csproj" />
     <ProjectReference Include="..\..\src\Modules\Tenancy\IpPlatform.Modules.Tenancy.Infrastructure\IpPlatform.Modules.Tenancy.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Docketing\IpPlatform.Modules.Docketing.Domain\IpPlatform.Modules.Docketing.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Docketing\IpPlatform.Modules.Docketing.Application\IpPlatform.Modules.Docketing.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Docketing\IpPlatform.Modules.Docketing.Infrastructure\IpPlatform.Modules.Docketing.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Payments\IpPlatform.Modules.Payments.Domain\IpPlatform.Modules.Payments.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Payments\IpPlatform.Modules.Payments.Application\IpPlatform.Modules.Payments.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Payments\IpPlatform.Modules.Payments.Infrastructure\IpPlatform.Modules.Payments.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Modules\OpsAudit\IpPlatform.Modules.OpsAudit.Domain\IpPlatform.Modules.OpsAudit.Domain.csproj" />
     <ProjectReference Include="..\..\src\Modules\OpsAudit\IpPlatform.Modules.OpsAudit.Application\IpPlatform.Modules.OpsAudit.Application.csproj" />
     <ProjectReference Include="..\..\src\Modules\OpsAudit\IpPlatform.Modules.OpsAudit.Infrastructure\IpPlatform.Modules.OpsAudit.Infrastructure.csproj" />

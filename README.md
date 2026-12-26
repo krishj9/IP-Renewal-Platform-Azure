@@ -32,20 +32,22 @@ docker compose -f infra/docker-compose.yml up -d
 | Mock SFTP | `ip-platform-sftp` | `localhost:2222` (`/upload`) | `pto_bulk` / `pto_local_pass` |
 
 #### 2. Run the Backend API (.NET 11)
-Start `Host.Api` in `Development` mode on port `5080` (matching `frontend/src/environments/environment.development.ts`). In `Development`, EF Core 11 migrations (`ops`, `tenancy`) apply automatically on startup:
+Start `Host.Api` in `Development` mode on port `5080` (matching `frontend/src/environments/environment.development.ts`). In `Development`, EF Core 11 migrations (`ops`, `tenancy`, `docketing`, `payments`) apply automatically on startup and the Transactional Outbox Relay Worker connects to RabbitMQ:
 
 ```bash
 cd backend
 ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/Host.Api --urls http://localhost:5080
 ```
 
-Verify readiness (checks PostgreSQL and RabbitMQ connectivity):
+Verify readiness (checks PostgreSQL, RabbitMQ, and Azurite Blob Storage connectivity):
 
 ```bash
 curl -s http://localhost:5080/health/ready
 ```
 
-> **Note:** `/api/v1/*` endpoints require `X-Actor-Id` and `X-Role` headers (plus `X-Tenant-Id` for tenant-scoped queries).
+> **Storage & SFTP configuration (`AzureBlob`, `Sftp`):** Locally, `appsettings.json` connects to Azurite using `UseDevelopmentStorage=true` (auto-creating private container `ip-documents`) and `atmoz/sftp` on `localhost:2222` (`pto_bulk` / `pto_local_pass`, `/upload`) for USPTO-style Bulk CSV batches. On Azure/AKS, set `AzureBlob__AccountName` (or `AzureBlob__ServiceUri`) and `AzureBlob__ContainerName` to authenticate via AKS Workload Identity (`DefaultAzureCredential`) with zero static keys; KEDA scales on the `renewals-dispatch` queue.
+>
+> **Auth headers:** `/api/v1/*` endpoints require `X-Actor-Id` and `X-Role` (`SYSTEM`, `COMPANY_ADMIN`, `IP_MANAGER`, `FINANCE_APPROVER`, `PLATFORM_OPS` / alias `OPS_ADMIN`) plus `X-Tenant-Id` for tenant-scoped operations.
 
 #### 3. Run the Frontend (Angular 22)
 In a separate terminal:
@@ -56,10 +58,14 @@ npm install
 npm start
 ```
 
-Open [http://localhost:4200](http://localhost:4200) in your browser. It redirects to `/onboarding` and includes a local dev role-switcher banner for testing role-aware flows.
+Open [http://localhost:4200](http://localhost:4200) in your browser. Use the local dev role-switcher banner and primary navigation bar to switch between:
+- **`/onboarding`** (`BR-01`, `BR-08`) — Tenant onboarding (`SYSTEM`) and software subscription invoices.
+- **`/portfolio`** (`BR-02`, `BR-09`) — IP asset creation with Grant PDF upload (`IP_MANAGER`), deterministic renewal deadlines, deadline verification (`IP_MANAGER`), and tenant-scoped PDF downloads.
+- **`/renewals`** (`BR-03`, `BR-04`, `BR-06`, `BR-08`) — Itemized renewal quotes, Pay/Lapse decisions (`IP_MANAGER`), Finance approval gate (`FINANCE_APPROVER`), Receipt PDF downloads, and separated Software vs. Renewal invoices.
+- **`/ops`** (`BR-05`, `BR-07`) — Mock PTO failure-mode simulator (`API_REST`, `BULK_CSV`, `LOCAL_AGENT`), Bulk CSV SFTP batch flush, and SLA-prioritized Ops Exception Queue (`PLATFORM_OPS`).
 
 #### 4. Run Tests
-- **Backend** (unit tests, `NetArchTest` architecture tests, and Testcontainers integration tests — requires Docker running):
+- **Backend** (unit tests for `Tenancy`, `Docketing`, & `Payments`, `NetArchTest` architecture fitness tests across all 4 modules, and Testcontainers PostgreSQL 16 + RabbitMQ 3 + Azurite + `atmoz/sftp` integration tests — requires Docker running):
   ```bash
   cd backend
   dotnet test IpPlatform.slnx
@@ -70,7 +76,25 @@ Open [http://localhost:4200](http://localhost:4200) in your browser. It redirect
   npm test -- --watch=false
   ```
 
-#### 5. Stop Local Infrastructure
+#### 5. Implemented API Endpoints (Full MVP: `BR-01`–`BR-09`)
+| Method & Endpoint | Role(s) | BRD |
+| :--- | :--- | :--- |
+| `POST /api/v1/tenants` | `SYSTEM` | `BR-01` |
+| `POST /api/v1/assets` | `IP_MANAGER` | `BR-02` |
+| `GET /api/v1/assets` | Tenant roles | `BR-02` |
+| `POST /api/v1/docket-events/{id}/verify` | `IP_MANAGER` | `BR-02` |
+| `GET /api/v1/renewals` | Tenant roles | `BR-03` |
+| `POST /api/v1/renewals/{id}/instruct` | `IP_MANAGER` | `BR-03` |
+| `POST /api/v1/renewals/{id}/approve` | `FINANCE_APPROVER` | `BR-04` |
+| `POST /api/v1/renewals/bulk/dispatch` | `PLATFORM_OPS`, `FINANCE_APPROVER`, `SYSTEM` | `BR-05` |
+| `GET /api/v1/ops/exceptions` | `PLATFORM_OPS`, `COMPANY_ADMIN`, `IP_MANAGER`, `FINANCE_APPROVER` | `BR-07` |
+| `POST /api/v1/ops/exceptions/{id}/resolve` | `PLATFORM_OPS` (`OPS_ADMIN`) | `BR-07` |
+| `GET /api/v1/invoices` (`?type=SOFTWARE\|RENEWAL`) | `COMPANY_ADMIN`, `FINANCE_APPROVER` | `BR-08` |
+| `POST /api/v1/documents` (multipart PDF) | `IP_MANAGER`, `PLATFORM_OPS` | `BR-09` |
+| `GET /api/v1/documents/{id}/download` | Tenant roles (strict `tenant_id` check; `404` cross-tenant) | `BR-09` |
+| `GET` / `POST /api/v1/mocks/pto/{channel}/mode` | `PLATFORM_OPS`, `SYSTEM` | `BR-05` |
+
+#### 6. Stop Local Infrastructure
 ```bash
 docker compose -f infra/docker-compose.yml down
 ```

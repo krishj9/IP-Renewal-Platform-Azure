@@ -3,8 +3,18 @@ using IpPlatform.BuildingBlocks.Application.Abstractions;
 using IpPlatform.Host.Api.Endpoints;
 using IpPlatform.Host.Api.HealthChecks;
 using IpPlatform.Host.Api.Middleware;
+using IpPlatform.Host.Api.Workers;
+using IpPlatform.Modules.Docketing.Application;
+using IpPlatform.Modules.Docketing.Infrastructure;
+using IpPlatform.Modules.Docketing.Infrastructure.Messaging;
+using IpPlatform.Modules.Docketing.Infrastructure.Persistence;
+using IpPlatform.Modules.OpsAudit.Application;
 using IpPlatform.Modules.OpsAudit.Infrastructure;
 using IpPlatform.Modules.OpsAudit.Infrastructure.Persistence;
+using IpPlatform.Modules.Payments.Application;
+using IpPlatform.Modules.Payments.Infrastructure;
+using IpPlatform.Modules.Payments.Infrastructure.Messaging;
+using IpPlatform.Modules.Payments.Infrastructure.Persistence;
 using IpPlatform.Modules.Tenancy.Application;
 using IpPlatform.Modules.Tenancy.Infrastructure;
 using IpPlatform.Modules.Tenancy.Infrastructure.Persistence;
@@ -16,20 +26,37 @@ var builder = WebApplication.CreateBuilder(args);
 // Request Context
 builder.Services.AddScoped<HttpRequestContext>();
 builder.Services.AddScoped<IRequestContext>(sp => sp.GetRequiredService<HttpRequestContext>());
+builder.Services.AddScoped<IRequestContextSetter>(sp => sp.GetRequiredService<HttpRequestContext>());
 
 // Modules
 builder.Services.AddOpsAuditModule(builder.Configuration);
 builder.Services.AddTenancyModule(builder.Configuration);
+builder.Services.AddDocketingModule(builder.Configuration);
+builder.Services.AddPaymentsModule(builder.Configuration);
 
 // MediatR & Validators
 builder.Services.AddMediatR(cfg =>
-    cfg.RegisterServicesFromAssembly(typeof(TenancyApplicationMarker).Assembly));
+{
+    cfg.RegisterServicesFromAssembly(typeof(TenancyApplicationMarker).Assembly);
+    cfg.RegisterServicesFromAssembly(typeof(DocketingApplicationMarker).Assembly);
+    cfg.RegisterServicesFromAssembly(typeof(PaymentsApplicationMarker).Assembly);
+    cfg.RegisterServicesFromAssembly(typeof(OpsAuditApplicationMarker).Assembly);
+});
 builder.Services.AddValidatorsFromAssembly(typeof(TenancyApplicationMarker).Assembly);
+builder.Services.AddValidatorsFromAssembly(typeof(DocketingApplicationMarker).Assembly);
+builder.Services.AddValidatorsFromAssembly(typeof(PaymentsApplicationMarker).Assembly);
 
 // MassTransit (RabbitMQ locally; Azure Service Bus via config swap in Azure/AKS)
 builder.Services.AddMassTransit(x =>
 {
     x.SetKebabCaseEndpointNameFormatter();
+    x.AddConsumer<DocketEventVerifiedConsumer>();
+    // Explicit queue name matches KEDA ScaledObject in Helm (renewals-dispatch)
+    x.AddConsumer<RenewalApprovedConsumer>()
+        .Endpoint(e => e.Name = "renewals-dispatch");
+    x.AddConsumer<CheckPtoStatusConsumer>();
+    x.AddConsumer<RenewalConfirmedConsumer>();
+
     x.UsingRabbitMq((context, cfg) =>
     {
         var host = builder.Configuration["RabbitMq:Host"] ?? "localhost";
@@ -48,10 +75,14 @@ builder.Services.AddMassTransit(x =>
     });
 });
 
+// Transactional Outbox Relay Background Worker
+builder.Services.AddHostedService<OutboxRelayWorker>();
+
 // Readiness Health Checks
 builder.Services.AddHealthChecks()
     .AddCheck<PostgresHealthCheck>("postgres", tags: ["ready"])
-    .AddCheck<MassTransitHealthCheck>("rabbitmq", tags: ["ready"]);
+    .AddCheck<MassTransitHealthCheck>("rabbitmq", tags: ["ready"])
+    .AddCheck<BlobStorageHealthCheck>("blob_storage", tags: ["ready"]);
 
 // CORS for local Angular 22 dev server
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
@@ -63,7 +94,10 @@ builder.Services.AddCors(options =>
         policy.WithOrigins(allowedOrigins)
             .AllowAnyHeader()
             .AllowAnyMethod()
-            .WithExposedHeaders(RequestContextMiddleware.CorrelationIdHeader);
+            .WithExposedHeaders(
+                RequestContextMiddleware.CorrelationIdHeader,
+                "X-Document-Sha256",
+                "Content-Disposition");
     });
 });
 
@@ -77,6 +111,12 @@ if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
 
     var tenancyDb = scope.ServiceProvider.GetRequiredService<TenancyDbContext>();
     await tenancyDb.Database.MigrateAsync();
+
+    var docketingDb = scope.ServiceProvider.GetRequiredService<DocketingDbContext>();
+    await docketingDb.Database.MigrateAsync();
+
+    var paymentsDb = scope.ServiceProvider.GetRequiredService<PaymentsDbContext>();
+    await paymentsDb.Database.MigrateAsync();
 }
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
@@ -85,6 +125,8 @@ app.UseMiddleware<RequestContextMiddleware>();
 
 app.MapHealthEndpoints();
 app.MapTenancyEndpoints();
+app.MapDocketingEndpoints();
+app.MapPaymentsEndpoints();
 
 app.Run();
 

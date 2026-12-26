@@ -4,4 +4,7 @@
     <ProjectReference Include="..\..\..\BuildingBlocks\IpPlatform.BuildingBlocks.Application\IpPlatform.BuildingBlocks.Application.csproj" />
     <ProjectReference Include="..\IpPlatform.Modules.OpsAudit.Domain\IpPlatform.Modules.OpsAudit.Domain.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="MediatR" Version="15.0.0" />
+  </ItemGroup>
 </Project>
