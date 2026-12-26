@@ -1,122 +1,225 @@
-**IP Renewal Platform** is a cloud-native, multi-tenant Intellectual Property (IP) and Trademark Management MVP modeled after enterprise LegalTech platforms. It unifies patent and trademark deadline tracking (docketing), lightweight document management, and automated global annuity/renewal payment execution into a single auditable system.
+# IP & Trademark Renewal Platform — Enterprise .NET 11 + Angular 22 + Azure/AKS Reference Architecture
 
-### Business Model & Core Capabilities
-Companies risk permanently losing valuable patents and trademarks if government renewal deadlines are missed. This platform solves that end-to-end across two clear revenue streams: a flat **$500/month Standard Software Subscription** and transactional **Renewal Service Fees**, while strictly separating platform revenue from pass-through government Patent & Trademark Office (PTO) and local-agent fees.
+![.NET 11](https://img.shields.io/badge/.NET-11.0-512BD4?style=flat-square&logo=dotnet)
+![Angular 22](https://img.shields.io/badge/Angular-22_Signal_Forms-DD0031?style=flat-square&logo=angular)
+![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16_(4_Schemas)-336791?style=flat-square&logo=postgresql)
+![MassTransit](https://img.shields.io/badge/Messaging-MassTransit_(RabbitMQ_%7C_Azure_Service_Bus)-00A4EF?style=flat-square)
+![Azure AKS](https://img.shields.io/badge/Cloud-Azure_AKS_%2B_Terraform_%2B_Helm_%2B_KEDA-0078D4?style=flat-square&logo=microsoftazure)
+![Tests](https://img.shields.io/badge/Tests-92_Passing_(Unit_%2B_NetArchTest_%2B_Testcontainers)-10B981?style=flat-square)
 
-Core MVP workflows (`BR-01`–`BR-09`) include multi-tenant onboarding, deterministic renewal deadline calculation with human verification, Grant and Receipt PDF attachments, itemized cost quotes, mandatory Finance approval gates, 3-way payment reconciliation, and an Operations exception queue. To reflect real-world complexity, the system simulates three distinct PTO payment channels behind a unified adapter interface: **Instant REST API** (with timeout/idempotency testing), **Bulk CSV/SFTP** (USPTO-style deposit account batches with partial-failure handling), and **Local Foreign Agent** (manual receipts and FX fee-variance handling).
-
-### Architecture & Tech Stack
-Built as a **Modular Monolith** targeting **Microsoft Azure / AKS**, the backend uses **.NET 11 (C#)**, **Clean Architecture**, and **Domain-Driven Design (DDD)** across four isolated Bounded Contexts (`Tenancy`, `Docketing`, `Payments`, `OpsAudit`) with dedicated **PostgreSQL 16** schemas, **EF Core 11**, Repository + Unit of Work, integer minor-unit `Money` Value Objects, and the **Transactional Outbox** pattern. **MassTransit** provides seamless local-to-cloud parity (**RabbitMQ** and **Azurite** in Docker Compose; **Azure Service Bus Premium** and **Azure Blob Storage** on AKS). The frontend is built with **Angular 22** (Standalone Components and Signal Forms). Automated quality gates include `NetArchTest` architecture fitness tests, Testcontainers integration suites, and a structured **Google Antigravity** 5-stage agentic delivery workflow (`Planner → Builder → Reviewer → QA → Deployer`).
-
----
-
-### Documentation & Interactive Architecture Portal
-
-Explore the platform visually or jump straight into copy-paste recipes and runbooks:
-
-- **[Interactive Animated Architecture Portal (`docs/interactive/index.html`)](docs/interactive/index.html)** — Self-contained, offline HTML/SVG/JS portal featuring:
-  - Animated 9-step End-to-End Request Flow (`Play` / `Pause` / `Step` controls with live C# file & SQL table inspector)
-  - Interactive Payment State Machine Simulator (`Happy Path`, `API Timeout`, `Bulk Partial Fail`, `Agent Fee Variance`, `Let Lapse`)
-  - Concentric Clean Architecture Ring & 4 Bounded Context Explorer (`NetArchTest` rules + schema map)
-  - Live **Local Docker Compose ↔ Azure / AKS** Architecture Parity Switch & instant global search filter
-- **Deep-Dive Engineering Guides (`docs/guides/`)**:
-  1. **[01 — Developer Quickstart Guide](docs/guides/01-developer-quickstart.md)** — Local Docker Compose setup, EF Core 11 migrations, Angular 22 dev role-switcher walkthrough, and running the 92-test suite.
-  2. **[02 — API & Domain Cookbook (`BR-01`–`BR-09`)](docs/guides/02-api-and-domain-cookbook.md)** — Copy-paste `curl` examples, sample JSON payloads, fee schedule table, and triggering all 3 Mock PTO `simulate_mode` failure modes.
-  3. **[03 — Azure / AKS Deployment Runbook](docs/guides/03-azure-aks-deployment-runbook.md)** — Private Link VNet topology, Terraform resource reference, Helm + Key Vault CSI + Workload Identity, KEDA autoscaling on `renewals-dispatch`, and GitHub Actions OIDC CI/CD.
-- **Specification & Slice Plans**:
-  - [Domain Primer & Plain-English BRD](docs/ip_platform_domain_primer_and_brd.md) · [MVP Solution Architecture Document (SAD)](docs/ip_platform_mvp_sad.md) · [Vertical-Slice Delivery Plans (`docs/plans/`)](docs/plans/)
+> **Forget toy Todo apps.** Clone a production-grade, multi-tenant **LegalTech + FinTech Modular Monolith** where missing a deadline costs a patent and double-retrying a timeout loses thousands of dollars—built end-to-end with **.NET 11**, **Clean Architecture**, **Domain-Driven Design (DDD)**, **Angular 22 Signal Forms**, **Transactional Outbox**, and **1:1 Local Docker Compose ↔ Private-Link Azure/AKS** parity.
 
 ---
 
-### Running Locally
+## Why Clone & Explore This Repo?
 
-#### Prerequisites
+- **Real Financial & Legal Stakes, Not Boilerplate CRUD** — Implements two separated revenue streams (`$500/month` SaaS subscription vs. transactional renewal service fees + pass-through government/agent fees), dual-role payment approvals, 3-way receipt reconciliation, and a database-enforced immutable audit log.
+- **Bleeding-Edge .NET 11 & Angular 22 Done Right** — Pure zero-dependency Domain layer, integer minor-unit `Money` Value Objects (zero `float`/`double` allowed anywhere), MediatR CQRS-lite, EF Core 11 fail-closed tenant query filters, and Angular 22 Standalone Components with `@angular/forms/signals`.
+- **Built-In Chaos Simulator for 3 Global Patent Offices** — Flip failure switches live in the UI (`TIMEOUT`, `HTTP_500`, `INSUFFICIENT_FUNDS`, `PARTIAL_FAIL`, `FEE_VARIANCE`) across **Instant REST**, **USPTO-style Bulk CSV over SFTP**, and **Foreign Local Agent** channels—then triage exceptions in an SLA-ranked Operations Queue.
+- **Zero-Cloud-Account Local Spin-Up → Production AKS Blueprint** — Runs 100% locally via Docker Compose (`PostgreSQL 16`, `RabbitMQ`, `Azurite`, `atmoz/sftp`) and deploys to **Azure / AKS** via Terraform, Helm, Workload Identity (zero static secrets), Private Link, and KEDA queue-depth autoscaling.
+- **Interactive Offline Architecture Portal Included** — Open [`docs/interactive/index.html`](docs/interactive/index.html) directly in any browser for animated SVG request tracing, an interactive state-machine simulator, and a live Local ↔ Azure/AKS architecture toggle.
+- **Agentic Engineering Blueprint (`.agents/`)** — Includes a complete 5-stage delivery loop (`01-planner` → `02-builder` → `03-reviewer` → `04-qa` → `05-deployer`) and 30 `NetArchTest` fitness tests that prevent architectural drift automatically.
+
+---
+
+## System Architecture At a Glance
+
+```mermaid
+flowchart LR
+    subgraph UI["Angular 22 SPA (:4200)"]
+        DEV["DEV MODE Role Switcher"]
+        SPA["Onboarding | Portfolio | Renewals | Ops"]
+    end
+
+    subgraph Monolith[".NET 11 Modular Monolith (:5080)"]
+        API["ASP.NET Core 11 Minimal APIs"]
+        BC1["Tenancy (tenancy)"]
+        BC2["Docketing (docketing)"]
+        BC3["Payments (payments)"]
+        BC4["OpsAudit (ops)"]
+        RELAY["OutboxRelayWorker"]
+    end
+
+    subgraph Infra["Local Docker Compose  <-->  Azure / AKS"]
+        PG[("PostgreSQL 16 (4 Isolated Schemas)")]
+        BUS[("RabbitMQ  <-->  Azure Service Bus")]
+        BLOB[("Azurite  <-->  Azure Blob Storage")]
+        SFTP[("atmoz/sftp (Bulk CSV Batches)")]
+    end
+
+    DEV --> SPA
+    SPA -->|"X-Tenant-Id, X-Actor-Id, X-Role"| API
+    API --> BC1 & BC2 & BC3 & BC4
+    BC1 & BC2 & BC3 & BC4 --> PG
+    BC2 & BC3 --> BLOB
+    BC3 --> SFTP
+    RELAY --> PG
+    RELAY <--> BUS
+    BUS <-->|"queue: renewals-dispatch"| BC3
+    BUS <--> BC2
+```
+
+---
+
+## Up & Running Locally in 60 Seconds
+
+### Prerequisites
 - [.NET 11 SDK](https://dotnet.microsoft.com/) (`11.0.x`)
-- [Node.js](https://nodejs.org/) (v22+ / npm 11+)
+- [Node.js](https://nodejs.org/) (`v22+` / `npm 11+`)
 - [Docker](https://www.docker.com/) & Docker Compose
 
-#### 1. Start Local Infrastructure
-From the repository root, start PostgreSQL 16, RabbitMQ, Azurite (Azure Storage emulator), and the mock SFTP server:
-
+### 1. Boot Local Infrastructure (PostgreSQL, RabbitMQ, Azurite, SFTP)
 ```bash
 docker compose -f infra/docker-compose.yml up -d
 ```
 
-| Service | Container | Default Endpoint | Local Credentials |
+| Service | Container | Local Endpoint | Default Dev Credentials |
 | :--- | :--- | :--- | :--- |
-| PostgreSQL 16 | `ip-platform-postgres` | `localhost:5432` (db: `ip_platform`) | `ip_user` / `ip_local_dev_password` |
-| RabbitMQ | `ip-platform-rabbitmq` | AMQP `localhost:5672` / UI [http://localhost:15672](http://localhost:15672) | `guest` / `guest` |
-| Azurite | `ip-platform-azurite` | Blob `10000`, Queue `10001`, Table `10002` | Standard Azurite dev key |
-| Mock SFTP | `ip-platform-sftp` | `localhost:2222` (`/upload`) | `pto_bulk` / `pto_local_pass` |
+| **PostgreSQL 16** | `ip-platform-postgres` | `localhost:5432` (db: `ip_platform`) | `ip_user` / `ip_local_dev_password` |
+| **RabbitMQ 3** | `ip-platform-rabbitmq` | AMQP `localhost:5672` · UI [http://localhost:15672](http://localhost:15672) | `guest` / `guest` |
+| **Azurite Blob** | `ip-platform-azurite` | Blob `10000` (container: `ip-documents`) | `UseDevelopmentStorage=true` |
+| **Mock SFTP** | `ip-platform-sftp` | `localhost:2222` (`/upload`) | `pto_bulk` / `pto_local_pass` |
 
-#### 2. Run the Backend API (.NET 11)
-Start `Host.Api` in `Development` mode on port `5080` (matching `frontend/src/environments/environment.development.ts`). In `Development`, EF Core 11 migrations (`ops`, `tenancy`, `docketing`, `payments`) apply automatically on startup and the Transactional Outbox Relay Worker connects to RabbitMQ:
+### 2. Start the `.NET 11` Modular Monolith API
+In `Development` mode, EF Core 11 migrations (`ops`, `tenancy`, `docketing`, `payments`) run automatically on startup and `OutboxRelayWorker` connects to RabbitMQ:
 
 ```bash
 cd backend
 ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/Host.Api --urls http://localhost:5080
 ```
 
-Verify readiness (checks PostgreSQL, RabbitMQ, and Azurite Blob Storage connectivity):
-
+Verify all three backing services (`postgres`, `rabbitmq`, `blob_storage`) report `Healthy`:
 ```bash
 curl -s http://localhost:5080/health/ready
 ```
 
-> **Storage & SFTP configuration (`AzureBlob`, `Sftp`):** Locally, `appsettings.json` connects to Azurite using `UseDevelopmentStorage=true` (auto-creating private container `ip-documents`) and `atmoz/sftp` on `localhost:2222` (`pto_bulk` / `pto_local_pass`, `/upload`) for USPTO-style Bulk CSV batches. On Azure/AKS, set `AzureBlob__AccountName` (or `AzureBlob__ServiceUri`) and `AzureBlob__ContainerName` to authenticate via AKS Workload Identity (`DefaultAzureCredential`) with zero static keys; KEDA scales on the `renewals-dispatch` queue.
->
-> **Auth headers:** `/api/v1/*` endpoints require `X-Actor-Id` and `X-Role` (`SYSTEM`, `COMPANY_ADMIN`, `IP_MANAGER`, `FINANCE_APPROVER`, `PLATFORM_OPS` / alias `OPS_ADMIN`) plus `X-Tenant-Id` for tenant-scoped operations.
-
-#### 3. Run the Frontend (Angular 22)
-In a separate terminal:
-
+### 3. Start the `Angular 22` Frontend
+In a second terminal:
 ```bash
 cd frontend
 npm install
 npm start
 ```
 
-Open [http://localhost:4200](http://localhost:4200) in your browser. Use the local dev role-switcher banner and primary navigation bar to switch between:
-- **`/onboarding`** (`BR-01`, `BR-08`) — Tenant onboarding (`SYSTEM`) and software subscription invoices.
-- **`/portfolio`** (`BR-02`, `BR-09`) — IP asset creation with Grant PDF upload (`IP_MANAGER`), deterministic renewal deadlines, deadline verification (`IP_MANAGER`), and tenant-scoped PDF downloads.
-- **`/renewals`** (`BR-03`, `BR-04`, `BR-06`, `BR-08`) — Itemized renewal quotes, Pay/Lapse decisions (`IP_MANAGER`), Finance approval gate (`FINANCE_APPROVER`), Receipt PDF downloads, and separated Software vs. Renewal invoices.
-- **`/ops`** (`BR-05`, `BR-07`) — Mock PTO failure-mode simulator (`API_REST`, `BULK_CSV`, `LOCAL_AGENT`), Bulk CSV SFTP batch flush, and SLA-prioritized Ops Exception Queue (`PLATFORM_OPS`).
+Open **[http://localhost:4200](http://localhost:4200)**.
 
-#### 4. Run Tests
-- **Backend** (unit tests for `Tenancy`, `Docketing`, & `Payments`, `NetArchTest` architecture fitness tests across all 4 modules, and Testcontainers PostgreSQL 16 + RabbitMQ 3 + Azurite + `atmoz/sftp` integration tests — requires Docker running):
-  ```bash
-  cd backend
-  dotnet test IpPlatform.slnx
-  ```
-- **Frontend** (Vitest unit tests):
-  ```bash
-  cd frontend
-  npm test -- --watch=false
-  ```
+> **Clean Teardown:** Run `docker compose -f infra/docker-compose.yml down` to stop containers (add `-v` to wipe local PostgreSQL, Azurite, and SFTP volumes).
 
-#### 5. Implemented API Endpoints (Full MVP: `BR-01`–`BR-09`)
-| Method & Endpoint | Role(s) | BRD |
-| :--- | :--- | :--- |
-| `POST /api/v1/tenants` | `SYSTEM` | `BR-01` |
-| `POST /api/v1/assets` | `IP_MANAGER` | `BR-02` |
-| `GET /api/v1/assets` | Tenant roles | `BR-02` |
-| `POST /api/v1/docket-events/{id}/verify` | `IP_MANAGER` | `BR-02` |
-| `GET /api/v1/renewals` | Tenant roles | `BR-03` |
-| `POST /api/v1/renewals/{id}/instruct` | `IP_MANAGER` | `BR-03` |
-| `POST /api/v1/renewals/{id}/approve` | `FINANCE_APPROVER` | `BR-04` |
-| `POST /api/v1/renewals/bulk/dispatch` | `PLATFORM_OPS`, `FINANCE_APPROVER`, `SYSTEM` | `BR-05` |
-| `GET /api/v1/ops/exceptions` | `PLATFORM_OPS`, `COMPANY_ADMIN`, `IP_MANAGER`, `FINANCE_APPROVER` | `BR-07` |
-| `POST /api/v1/ops/exceptions/{id}/resolve` | `PLATFORM_OPS` (`OPS_ADMIN`) | `BR-07` |
-| `GET /api/v1/invoices` (`?type=SOFTWARE\|RENEWAL`) | `COMPANY_ADMIN`, `FINANCE_APPROVER` | `BR-08` |
-| `POST /api/v1/documents` (multipart PDF) | `IP_MANAGER`, `PLATFORM_OPS` | `BR-09` |
-| `GET /api/v1/documents/{id}/download` | Tenant roles (strict `tenant_id` check; `404` cross-tenant) | `BR-09` |
-| `GET` / `POST /api/v1/mocks/pto/{channel}/mode` | `PLATFORM_OPS`, `SYSTEM` | `BR-05` |
+---
 
-#### 6. Stop Local Infrastructure
-```bash
-docker compose -f infra/docker-compose.yml down
+## Take the 2-Minute Interactive Tour (Break a PTO Payment on Purpose!)
+
+The top **`DEV MODE` Role Switcher** banner in the Angular 22 app lets you hot-swap personas (`X-Role`, `X-Actor-Id`, `X-Tenant-Id`) without logging in and out:
+
+1. **Onboard a Company (`/onboarding` as `SYSTEM`)**
+   Sign up **Acme Robotics Inc.** onto the `$500.00/month` Standard Plan → mints an isolated `TenantId` UUID and issues an initial `SOFTWARE` invoice. Load the new `TenantId` into the top banner.
+2. **Calculate & Verify Deadlines (`/portfolio` as `IP_MANAGER`)**
+   Add a **U.S. Patent** (`US`), **European Patent** (`EP`), or **Japanese Patent** (`JP`) and attach a **Grant PDF** (SHA-256 hashed into Azurite). Click **Verify Deadline** → triggers an atomic Outbox event that auto-quotes a `RenewalOrder`.
+3. **Approve & Reconcile a Renewal (`/renewals` as `IP_MANAGER` → `FINANCE_APPROVER`)**
+   Click **Pay** as `IP_MANAGER`, then switch to `FINANCE_APPROVER` and click **Approve Payment** (try approving *before* `IP_MANAGER` clicks Pay to watch Golden Rule #1 block it with `409 Conflict`!). Once reconciled (`CONFIRMED_PAID`), download the official **Receipt PDF**, verify the next deadline rolled over automatically, and compare the **Software** vs. **Renewal** invoice tabs.
+4. **Simulate Real-World Chaos (`/ops` as `PLATFORM_OPS`)**
+   Flip `API_REST` to **`TIMEOUT`**, `BULK_CSV` to **`PARTIAL_FAIL`**, or `LOCAL_AGENT` to **`FEE_VARIANCE`**. Approve a new renewal to watch the platform prevent duplicate charges, route the failure into the SLA-prioritized **Exception Queue**, and let you resolve it via **Controlled Retry** (minting a fresh `{orderId}:2` `IdempotencyKey`) or **Manual Receipt PDF** upload.
+
+---
+
+## The 5 Golden Business Rules (Enforced in Domain Code & SQL)
+
+| # | Golden Business Rule | Where & How It Is Enforced |
+| :-: | :--- | :--- |
+| **1** | **No Silent Payments** | `RenewalOrder.Approve()` + `ApproveRenewalCommandHandler` reject any dispatch unless *both* `IP_MANAGER` instructed `PAY` and `FINANCE_APPROVER` approved. |
+| **2** | **"Sent" Is Not "Paid"** | Outbound submission transitions to `DISPATCHED` → `AWAITING_CONFIRMATION`. Only `ReconcileReceiptCommandHandler` with a stored Receipt PDF can set `CONFIRMED_PAID`. |
+| **3** | **Never Auto-Retry Timeouts** | On `TimeoutException`, `DispatchRenewalCommandHandler` holds the order in `AWAITING_CONFIRMATION`, runs a read-only `CheckPtoStatus` check, and alerts Ops—zero double-pay. |
+| **4** | **Unchangeable History** | `AuditSaveChangesInterceptor` writes `before_json` / `after_json` snapshots in the caller's DB transaction; PostgreSQL trigger `trg_audit_entries_immutable` blocks `UPDATE` and `DELETE`. |
+| **5** | **Honest Accounting** | `Money` uses `long AmountMinorUnits` only (`NetArchTest` fails the build on any `float`/`double`), and `RenewalInvoice` separates `PASS_THROUGH_PTO_FEE` & `PASS_THROUGH_AGENT_FEE` from `PLATFORM_SERVICE_FEE`. |
+
+---
+
+## Modular Monolith Structure & Bounded Contexts
+
+Four strictly isolated Bounded Contexts share zero cross-module code references (verified by 30 `NetArchTest` rules) and communicate exclusively through shared `BuildingBlocks` contracts and MassTransit integration events:
+
+| Bounded Context | PostgreSQL Schema | Core Aggregates & Services | Angular 22 Route |
+| :--- | :--- | :--- | :--- |
+| **`Tenancy`** (`BR-01`, `BR-08`) | `tenancy` | `Tenant`, `Subscription`, `SoftwareInvoice` | `/onboarding` |
+| **`Docketing`** (`BR-02`, `BR-09`) | `docketing` | `IpAsset`, `DocketEvent`, `DocumentAttachment`, `DeterministicDeadlineCalculator` | `/portfolio` |
+| **`Payments`** (`BR-03`–`BR-06`, `BR-08`) | `payments` | `RenewalOrder`, `PtoTransaction`, `RenewalInvoice`, 3 Mock PTO Adapters (`API_REST`, `BULK_CSV`, `LOCAL_AGENT`) | `/renewals` |
+| **`OpsAudit`** (`BR-07`, Audit) | `ops` | `AuditEntry` (immutable trigger), `ExceptionTicket`, `SlaPriorityCalculator` | `/ops` |
+
+```text
+.
+├── backend/
+│   ├── IpPlatform.slnx                 # 21 .NET 11 projects (TreatWarningsAsErrors=true)
+│   ├── src/
+│   │   ├── BuildingBlocks/             # Pure Domain Money VO, Outbox, UoW, Audit Interceptor
+│   │   ├── Modules/                    # Tenancy | Docketing | Payments | OpsAudit (Domain/App/Infra)
+│   │   └── Host.Api/                   # Minimal APIs, Middleware, MassTransit, OutboxRelayWorker
+│   └── tests/                          # UnitTests (39) + ArchitectureTests (30) + Testcontainers (14)
+├── frontend/                           # Angular 22 Standalone Components, Signal Forms, Vitest (9)
+├── infra/
+│   ├── docker-compose.yml              # PostgreSQL 16 + RabbitMQ + Azurite + atmoz/sftp
+│   ├── terraform/                      # Private-Link Azure AKS, PG Flexible, ASB Premium, Blob, KV
+│   ├── helm/ip-platform/               # Non-root pods, Key Vault CSI, Workload Identity, KEDA
+│   └── scripts/deploy-azure.sh         # One-command Terraform + ACR buildx + Helm rollout
+├── docs/
+│   ├── interactive/index.html          # Offline Animated SVG Architecture & State Machine Portal
+│   ├── guides/                         # Quickstart, curl Cookbook, and Azure/AKS Runbook
+│   └── plans/                          # Vertical-slice engineering plans (Slices 0–4)
+└── .agents/                            # Rules & 5-gate agentic skills (Planner -> Deployer)
 ```
-Pass `-v` (`docker compose -f infra/docker-compose.yml down -v`) to also wipe local PostgreSQL, Azurite, and SFTP volumes.
 
+---
 
+## Interactive Portal & Deep-Dive Documentation
 
+Start with the visual portal—no server required, just open the HTML file in any browser:
+
+- **[Interactive Animated Architecture Portal (`docs/interactive/index.html`)](docs/interactive/index.html)**
+  - **9-Step Animated Request Flow** (`Play` / `Pause` / `Step`) highlighting exact C# files and SQL tables
+  - **Payment State Machine Simulator** (`Happy Path`, `API Timeout`, `Bulk Partial Fail`, `Agent Fee Variance`, `Let Lapse`)
+  - **Interactive Clean Architecture Rings & Bounded Context Explorer**
+  - **Live Local Docker Compose ↔ Azure / AKS Parity Switch** & instant `/` search filter
+- **Engineering Guides (`docs/guides/`)**
+  1. **[01 — Developer Quickstart Guide](docs/guides/01-developer-quickstart.md)** — Local Docker setup, EF Core 11 migrations, dev role-switcher tour, and test commands.
+  2. **[02 — API & Domain Cookbook (`BR-01`–`BR-09`)](docs/guides/02-api-and-domain-cookbook.md)** — Copy-paste `curl` recipes, sample JSON responses, fee table, and Mock PTO chaos modes.
+  3. **[03 — Azure / AKS Deployment Runbook](docs/guides/03-azure-aks-deployment-runbook.md)** — Private Link VNet topology, Terraform, Helm, Workload Identity, Key Vault CSI, KEDA scaling, and GitHub Actions OIDC ([`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml)).
+- **Specs & Delivery Plans**
+  - [Domain Primer & Plain-English BRD](docs/ip_platform_domain_primer_and_brd.md) · [MVP Solution Architecture Document (SAD)](docs/ip_platform_mvp_sad.md) · [Vertical-Slice Plans (`docs/plans/`)](docs/plans/)
+
+---
+
+## Run the 92-Test Verification Suite
+
+Requires Docker running for the real 4-container Testcontainers integration suite (`PostgreSQL 16` + `RabbitMQ 3` + `Azurite` + `atmoz/sftp`):
+
+```bash
+# Backend: 39 Domain Unit + 30 NetArchTest Fitness + 14 Testcontainers Integration = 83 tests
+cd backend
+dotnet test IpPlatform.slnx
+
+# Frontend: 9 Angular 22 Vitest component tests + production bundle verification
+cd ../frontend
+npm test -- --watch=false && npm run build
+```
+
+---
+
+## REST API Quick Reference (`BR-01` – `BR-09`)
+
+> `/api/v1/*` endpoints expect `X-Actor-Id` and `X-Role` (`SYSTEM`, `COMPANY_ADMIN`, `IP_MANAGER`, `FINANCE_APPROVER`, `PLATFORM_OPS` / alias `OPS_ADMIN`), plus `X-Tenant-Id` on tenant-scoped routes. Storage (`AzureBlob`) and SFTP (`Sftp`) default to local Azurite (`UseDevelopmentStorage=true`, container `ip-documents`) and `localhost:2222` (`/upload`), switching to AKS Workload Identity (`DefaultAzureCredential`) via `AzureBlob__AccountName` and KEDA scaling on queue `renewals-dispatch`.
+
+| Method & Endpoint | Allowed Role(s) | BRD | Description |
+| :--- | :--- | :---: | :--- |
+| `GET /health/live` · `GET /health/ready` | Public probes | Infra | Liveness + PostgreSQL, RabbitMQ, and Blob Storage readiness |
+| `POST /api/v1/tenants` | `SYSTEM` | `BR-01` | Onboard tenant, activate `$500/mo` Standard Plan, issue `SOFTWARE` invoice |
+| `POST /api/v1/assets` · `GET /api/v1/assets` | `IP_MANAGER` / Tenant roles | `BR-02` | Create patent/trademark with deterministic `UNVERIFIED` deadlines; list portfolio |
+| `POST /api/v1/docket-events/{id}/verify` | `IP_MANAGER` | `BR-02` | Verify deadline, write immutable audit entry, enqueue Outbox quote event |
+| `GET /api/v1/renewals` | Tenant roles | `BR-03` | List renewal orders, itemized fee breakdowns, attempts, and receipt IDs |
+| `POST /api/v1/renewals/{id}/instruct` | `IP_MANAGER` | `BR-03` | Record `PAY` or `LAPSE` decision on an `ESTIMATED` renewal |
+| `POST /api/v1/renewals/{id}/approve` | `FINANCE_APPROVER` | `BR-04` | Finance approval gate; enqueues dispatch onto `renewals-dispatch` |
+| `POST /api/v1/renewals/bulk/dispatch` | `PLATFORM_OPS`, `FINANCE_APPROVER`, `SYSTEM` | `BR-05` | Bundle `APPROVED` `BULK_CSV` orders into a CSV uploaded to SFTP `/upload` |
+| `GET` / `POST /api/v1/mocks/pto/{channel}/mode` | `PLATFORM_OPS`, `SYSTEM` | `BR-05` | Inspect or toggle `SUCCESS`, `TIMEOUT`, `HTTP_500`, `INSUFFICIENT_FUNDS`, `PARTIAL_FAIL`, `FEE_VARIANCE` |
+| `GET /api/v1/ops/exceptions` | Tenant roles | `BR-07` | List SLA-prioritized (`CRITICAL`..`LOW`) payment exceptions |
+| `POST /api/v1/ops/exceptions/{id}/resolve` | `PLATFORM_OPS` (`OPS_ADMIN`) | `BR-07` | Resolve via `CONTROLLED_RETRY`, `APPROVE_FEE_VARIANCE`, or `MANUAL_RECEIPT` |
+| `GET /api/v1/invoices` (`?type=SOFTWARE\|RENEWAL`) | `COMPANY_ADMIN`, `FINANCE_APPROVER` | `BR-08` | List separated software vs. renewal invoices (pass-through vs. service revenue) |
+| `POST /api/v1/documents` | `IP_MANAGER`, `PLATFORM_OPS` | `BR-09` | Multipart `%PDF-` upload (`<= 20 MB`) to Blob Storage with SHA-256 digest |
+| `GET /api/v1/documents/{id}/download` | Tenant roles (`404` cross-tenant) | `BR-09` | Tenant-isolated Grant & Receipt PDF streaming (`nosniff` + `X-Document-Sha256`) |
