@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" width="960" height="330" role="img" aria-label="IP Renewal Platform End-to-End Architecture Flow">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#070d19" />
+      <stop offset="100%" stop-color="#0f172a" />
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#a78bfa" />
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" />
+    </marker>
+  </defs>
+
+  <style>
+    .title { font: 800 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #f1f5f9; }
+    .sub { font: 600 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #94a3b8; }
+    .cta-text { font: 800 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #06121f; }
+    .step-tag { font: 800 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #38bdf8; letter-spacing: 0.05em; }
+    .step-tag-green { font: 800 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #10b981; letter-spacing: 0.05em; }
+    .node-title { font: 700 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #f8fafc; }
+    .node-code { font: 500 10.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #94a3b8; }
+    .footer-pill { font: 700 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #cbd5e1; }
+    .wire { fill: none; stroke: #38bdf8; stroke-width: 2.2; }
+    .wire-green { fill: none; stroke: #10b981; stroke-width: 2.2; }
+  </style>
+
+  <!-- Outer Frame -->
+  <rect width="960" height="330" rx="16" fill="url(#bgGrad)" stroke="#1e2f52" stroke-width="2" />
+
+  <!-- Top Header Bar -->
+  <text x="26" y="34" class="title">End-to-End Renewal Execution Pipeline (.NET 11 Clean Architecture + Angular 22 + AKS)</text>
+  <text x="26" y="53" class="sub">Atomic Outbox &#8226; 5 Golden Financial Rules &#8226; 3 Mock PTO Adapters &#8226; Zero Float/Double Money</text>
+
+  <!-- Launch CTA Pill -->
+  <g transform="translate(718, 18)">
+    <rect width="216" height="32" rx="16" fill="url(#accentGrad)" />
+    <text x="108" y="20" text-anchor="middle" class="cta-text">Open Interactive Portal &#8594;</text>
+  </g>
+
+  <line x1="24" y1="68" x2="936" y2="68" stroke="#1e2f52" stroke-width="1" />
+
+  <!-- Static Directional Connectors (01 -> 02 -> 03 -> 04 -> 05 -> 06 -> 07 -> 08) -->
+  <path d="M 202 118 L 230 118" class="wire" marker-end="url(#arrow)" />
+  <path d="M 412 118 L 440 118" class="wire" marker-end="url(#arrow)" />
+  <path d="M 622 118 L 650 118" class="wire" marker-end="url(#arrow)" />
+  <path d="M 832 118 L 860 118 L 860 232 L 836 232" class="wire" marker-end="url(#arrow)" />
+  <path d="M 654 232 L 626 232" class="wire" marker-end="url(#arrow)" />
+  <path d="M 444 232 L 416 232" class="wire" marker-end="url(#arrow)" />
+  <path d="M 234 232 L 206 232" class="wire-green" marker-end="url(#arrowGreen)" />
+
+  <!-- Row 1 Nodes (Left -> Right) -->
+  <g transform="translate(24, 82)">
+    <rect width="178" height="72" rx="10" fill="#111c33" stroke="#2d477a" stroke-width="1.6" />
+    <text x="12" y="20" class="step-tag">01 &#183; ANGULAR 22</text>
+    <text x="12" y="40" class="node-title">Signal Forms SPA</text>
+    <text x="12" y="57" class="node-code">X-Tenant-Id + X-Role</text>
+  </g>
+
+  <g transform="translate(234, 82)">
+    <rect width="178" height="72" rx="10" fill="#111c33" stroke="#2d477a" stroke-width="1.6" />
+    <text x="12" y="20" class="step-tag">02 &#183; HOST.API</text>
+    <text x="12" y="40" class="node-title">Minimal API + MediatR</text>
+    <text x="12" y="57" class="node-code">ApproveRenewalCommand</text>
+  </g>
+
+  <g transform="translate(444, 82)">
+    <rect width="178" height="72" rx="10" fill="#111c33" stroke="#2d477a" stroke-width="1.6" />
+    <text x="12" y="20" class="step-tag">03 &#183; PURE DOMAIN</text>
+    <text x="12" y="40" class="node-title">RenewalOrder Root</text>
+    <text x="12" y="57" class="node-code">Rule #1: INSTRUCTED_PAY</text>
+  </g>
+
+  <g transform="translate(654, 82)">
+    <rect width="178" height="72" rx="10" fill="#111c33" stroke="#2d477a" stroke-width="1.6" />
+    <text x="12" y="20" class="step-tag">04 &#183; POSTGRESQL 16</text>
+    <text x="12" y="40" class="node-title">Atomic UoW + Outbox</text>
+    <text x="12" y="57" class="node-code">ops.audit_entries</text>
+  </g>
+
+  <!-- Row 2 Nodes (Right -> Left) -->
+  <g transform="translate(654, 196)">
+    <rect width="178" height="72" rx="10" fill="#111c33" stroke="#2d477a" stroke-width="1.6" />
+    <text x="12" y="20" class="step-tag">05 &#183; MASSTRANSIT</text>
+    <text x="12" y="40" class="node-title">OutboxRelayWorker</text>
+    <text x="12" y="57" class="node-code">renewals-dispatch (KEDA)</text>
+  </g>
+
+  <g transform="translate(444, 196)">
+    <rect width="178" height="72" rx="10" fill="#111c33" stroke="#2d477a" stroke-width="1.6" />
+    <text x="12" y="20" class="step-tag">06 &#183; 3 MOCK PTOS</text>
+    <text x="12" y="40" class="node-title">REST | SFTP | Agent</text>
+    <text x="12" y="57" class="node-code">IdempotencyKey {id}:{n}</text>
+  </g>
+
+  <g transform="translate(234, 196)">
+    <rect width="178" height="72" rx="10" fill="#111c33" stroke="#2d477a" stroke-width="1.6" />
+    <text x="12" y="20" class="step-tag">07 &#183; BLOB STORAGE</text>
+    <text x="12" y="40" class="node-title">Receipt PDF + SHA256</text>
+    <text x="12" y="57" class="node-code">Azurite / Azure Blob</text>
+  </g>
+
+  <g transform="translate(24, 196)">
+    <rect width="178" height="72" rx="10" fill="#10252b" stroke="#10b981" stroke-width="1.8" />
+    <text x="12" y="20" class="step-tag-green">08 &#183; CONFIRMED_PAID</text>
+    <text x="12" y="40" class="node-title">Invoice &amp; Rollover</text>
+    <text x="12" y="57" class="node-code">Pass-Through Separated</text>
+  </g>
+
+  <!-- Bottom Metrics Strip -->
+  <rect x="24" y="284" width="912" height="30" rx="8" fill="#091020" stroke="#1e2f52" />
+  <text x="480" y="303" text-anchor="middle" class="footer-pill">4 Schemas (tenancy | docketing | payments | ops)  &#8226;  16 SQL Tables  &#8226;  17 API Endpoints  &#8226;  92 Passing Tests</text>
+</svg>

@@ -12,6 +12,8 @@
 >
 > *Disclaimer: This repository is a non-commercial educational/reference implementation using simulated Patent & Trademark Offices (Mock PTOs) and mock payment tokens. It is **not** a commercial product, SaaS offering, or competitor to businesses operating in the IP management industry.*
 
+[![End-to-End Renewal Execution Pipeline — Click to Open Interactive Portal](docs/assets/architecture-flow.svg)](https://krishj9.github.io/IP-Renewal-Platform-Azure/interactive/)
+
 ---
 
 ## Highlights
