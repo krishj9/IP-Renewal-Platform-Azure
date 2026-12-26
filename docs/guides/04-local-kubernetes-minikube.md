@@ -3,7 +3,41 @@
 Deploy the entire **IP & Trademark Management MVP** (`.NET 11` API, `Angular 22` SPA, PostgreSQL 16, RabbitMQ 3, Azurite, and Mock SFTP) inside a local **Minikube** cluster without requiring an Azure account, Key Vault CSI, or Workload Identity.
 
 > [!NOTE]
-> The Helm chart under `infra/helm/ip-platform/` targets **Azure / AKS** (Key Vault CSI driver, Workload Identity, Azure Service Bus Premium, Azure Blob Storage, and KEDA). For local Kubernetes clusters such as Minikube or kind, use the self-contained manifest **`infra/k8s/local-minikube.yaml`**, which keeps the exact same Service name (`ip-platform-api:8080`) expected by `frontend/nginx.conf`.
+> The Helm chart under `infra/helm/ip-platform/` targets **Azure / AKS** (Key Vault CSI driver, Workload Identity, Azure Service Bus Premium, Azure Blob Storage, and KEDA). For local Kubernetes clusters such as Minikube, kind, or **Docker Desktop's built-in Kubernetes**, use the self-contained manifest **`infra/k8s/local-minikube.yaml`**, which keeps the exact same Service name (`ip-platform-api:8080`) expected by `frontend/nginx.conf`.
+>
+> **Already using Docker Desktop's built-in Kubernetes?** Skip Steps 2–3 and jump to **[Using Docker Desktop's Built-in Kubernetes](#using-docker-desktops-built-in-kubernetes)** below (or see the unified [00 — Local Setup Guide](00-local-setup-guide.md)).
+
+---
+
+## Using Docker Desktop's Built-in Kubernetes
+
+If you already enabled Kubernetes in Docker Desktop (`docker-desktop` context):
+
+```bash
+# 1. Verify context and nodes
+kubectl config use-context docker-desktop
+kubectl get nodes -o wide
+
+# 2. Build both images on host Docker (from repository root; no `minikube docker-env` needed)
+docker build -f backend/src/Host.Api/Dockerfile -t ip-platform-api:local backend
+docker build -f frontend/Dockerfile -t ip-platform-web:local frontend
+
+# 3. Multi-node kind clusters only (nodes named `desktop-control-plane`, `desktop-worker*`):
+#    Load the host-built images into each node's containerd store (not needed on single-node kubeadm)
+for img in ip-platform-api:local ip-platform-web:local; do
+  for node in $(kubectl get nodes -o jsonpath='{.items[*].metadata.name}'); do
+    docker save "$img" | docker exec -i "$node" ctr -n k8s.io images import -
+  done
+done
+
+# 4. Deploy, wait, and access via port-forward -> http://localhost:8080
+kubectl apply -f infra/k8s/local-minikube.yaml
+kubectl -n ip-platform-local get pods -w
+# Once Ready, open a second terminal:
+kubectl -n ip-platform-local port-forward svc/ip-platform-web 8080:8080
+```
+
+Then continue with **[Section 5](#5-access-the-application--verify-health)** (`curl http://localhost:8080/health/ready`), **[Section 6](#6-quick-smoke-test-inside-minikube)** (smoke test & inspection), and **`kubectl delete -f infra/k8s/local-minikube.yaml`** to clean up.
 
 ---
 

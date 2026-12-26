@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MockBank.Domain/MockBank.Domain.csproj" />
+    <Project Path="src/MockBank.Application/MockBank.Application.csproj" />
+    <Project Path="src/MockBank.Infrastructure/MockBank.Infrastructure.csproj" />
+    <Project Path="src/MockBank.Host/MockBank.Host.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MockBank.UnitTests/MockBank.UnitTests.csproj" />
+    <Project Path="tests/MockBank.IntegrationTests/MockBank.IntegrationTests.csproj" />
+  </Folder>
+</Solution>

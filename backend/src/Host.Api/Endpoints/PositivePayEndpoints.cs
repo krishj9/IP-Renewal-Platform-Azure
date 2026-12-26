@@ -40,6 +40,25 @@ public static class PositivePayEndpoints
         .WithName("ListPositivePayExceptions")
         .Produces<IReadOnlyList<PositivePayExceptionDto>>(StatusCodes.Status200OK);
 
+        group.MapPost("/ops/positive-pay/exceptions/ingest", async (
+            IRequestContext requestContext,
+            ISender sender,
+            CancellationToken ct) =>
+        {
+            if (requestContext.Role is not (Roles.PlatformOps or Roles.FinanceApprover or Roles.System))
+            {
+                throw new DomainException(
+                    "FORBIDDEN_ROLE",
+                    "Ingesting inbound Positive Pay exception files requires PLATFORM_OPS, FINANCE_APPROVER, or SYSTEM role.",
+                    httpStatusCode: 403);
+            }
+
+            var ingested = await sender.Send(new IngestPositivePayExceptionsCommand(), ct);
+            return Results.Ok(ingested);
+        })
+        .WithName("IngestPositivePayExceptions")
+        .Produces<IReadOnlyList<PositivePayExceptionDto>>(StatusCodes.Status200OK);
+
         group.MapPost("/ops/positive-pay/exceptions/{id:guid}/decide", async (
             Guid id,
             [FromBody] DecidePositivePayRequest request,

@@ -1,0 +1,126 @@
+{{- if and .Values.mockBankGateway.enabled (eq .Values.global.environment "sandbox") }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ip-platform.fullname" . }}-mock-bank
+  labels:
+    {{- include "ip-platform.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mock-bank-gateway
+spec:
+  replicas: {{ .Values.mockBankGateway.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "ip-platform.name" . }}
+      app.kubernetes.io/component: mock-bank-gateway
+  template:
+    metadata:
+      labels:
+        {{- include "ip-platform.labels" . | nindent 8 }}
+        app.kubernetes.io/component: mock-bank-gateway
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: {{ .Values.serviceAccount.name }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        fsGroup: 1654
+      containers:
+        - name: mock-bank-gateway
+          image: "{{ .Values.mockBankGateway.image.repository }}:{{ .Values.mockBankGateway.image.tag }}"
+          imagePullPolicy: {{ .Values.mockBankGateway.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8090
+              protocol: TCP
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Sandbox"
+            - name: Database__Provider
+              value: "Postgres"
+            - name: Database__EnsureCreatedOnStartup
+              value: "true"
+            - name: Webhook__PlatformBaseUrl
+              value: "http://{{ include "ip-platform.fullname" . }}-api:{{ .Values.api.service.port }}"
+            - name: Sftp__Host
+              value: {{ .Values.mockBankGateway.sftp.host | quote }}
+            - name: Sftp__Port
+              value: {{ .Values.mockBankGateway.sftp.port | quote }}
+            - name: Sftp__RootDirectory
+              value: {{ .Values.mockBankGateway.sftp.rootDirectory | quote }}
+            - name: Sftp__NachaInboundDir
+              value: {{ .Values.mockBankGateway.sftp.nachaInboundDir | quote }}
+            - name: Sftp__VirtualCardInboundDir
+              value: {{ .Values.mockBankGateway.sftp.virtualCardInboundDir | quote }}
+            - name: Sftp__PositivePayIssuesInboundDir
+              value: {{ .Values.mockBankGateway.sftp.positivePayIssuesInboundDir | quote }}
+            - name: Sftp__PositivePayDecisionsInboundDir
+              value: {{ .Values.mockBankGateway.sftp.positivePayDecisionsInboundDir | quote }}
+            - name: Sftp__NachaAckOutboundDir
+              value: {{ .Values.mockBankGateway.sftp.nachaAckOutboundDir | quote }}
+            - name: Sftp__NachaReturnsOutboundDir
+              value: {{ .Values.mockBankGateway.sftp.nachaReturnsOutboundDir | quote }}
+            - name: Sftp__VirtualCardSettlementOutboundDir
+              value: {{ .Values.mockBankGateway.sftp.virtualCardSettlementOutboundDir | quote }}
+            - name: Sftp__PositivePayExceptionsOutboundDir
+              value: {{ .Values.mockBankGateway.sftp.positivePayExceptionsOutboundDir | quote }}
+            - name: Sftp__Bai2OutboundDir
+              value: {{ .Values.mockBankGateway.sftp.bai2OutboundDir | quote }}
+            - name: Pgp__BankPrivateKeyPath
+              value: "/mnt/secrets-store/Pgp--BankPrivateKeyArmored"
+            - name: Pgp__PlatformPublicKeyPath
+              value: "/mnt/secrets-store/Pgp--PlatformPublicKeyArmored"
+          {{- if .Values.keyVaultCsi.enabled }}
+          envFrom:
+            - secretRef:
+                name: {{ .Values.keyVaultCsi.secretName }}
+          volumeMounts:
+            - name: secrets-store
+              mountPath: /mnt/secrets-store
+              readOnly: true
+          {{- end }}
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.mockBankGateway.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+            capabilities:
+              drop: ["ALL"]
+      {{- if .Values.keyVaultCsi.enabled }}
+      volumes:
+        - name: secrets-store
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: {{ include "ip-platform.fullname" . }}-kv
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "ip-platform.fullname" . }}-mock-bank
+  labels:
+    {{- include "ip-platform.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mock-bank-gateway
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: {{ .Values.mockBankGateway.service.port }}
+      targetPort: http
+  selector:
+    app.kubernetes.io/name: {{ include "ip-platform.name" . }}
+    app.kubernetes.io/component: mock-bank-gateway
+{{- end }}

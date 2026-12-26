@@ -28,13 +28,18 @@ public sealed class InMemoryMockRailModeStore : IMockRailModeStore
 }
 
 public sealed class PaymentRailResolver(
-    MockCardPaymentRailAdapter cardAdapter,
-    MockAchApiRailAdapter achAdapter) : IPaymentRailResolver
+    Microsoft.Extensions.Options.IOptions<PaymentGatewayOptions> gatewayOptions,
+    MockCardPaymentRailAdapter mockCardAdapter,
+    MockAchApiRailAdapter mockAchAdapter,
+    HttpCardPaymentRailAdapter httpCardAdapter,
+    HttpAchApiRailAdapter httpAchAdapter) : IPaymentRailResolver
 {
+    private bool UseHttp => string.Equals(gatewayOptions.Value.Mode, "Http", StringComparison.OrdinalIgnoreCase);
+
     public IPaymentRailAdapter Resolve(PaymentRail rail) => rail switch
     {
-        PaymentRail.CREDIT_CARD_API => cardAdapter,
-        PaymentRail.ACH_API => achAdapter,
+        PaymentRail.CREDIT_CARD_API => UseHttp ? httpCardAdapter : mockCardAdapter,
+        PaymentRail.ACH_API => UseHttp ? httpAchAdapter : mockAchAdapter,
         _ => throw new DomainException(
             "PAYMENT_RAIL_NOT_IMPLEMENTED",
             $"Payment rail '{rail}' is not implemented in this slice.",

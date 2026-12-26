@@ -86,6 +86,7 @@ docker compose -f infra/docker-compose.yml up -d
 | **RabbitMQ 3** | `ip-platform-rabbitmq` | AMQP `localhost:5672` · UI [http://localhost:15672](http://localhost:15672) | `guest` / `guest` |
 | **Azurite Blob** | `ip-platform-azurite` | Blob `10000` (container: `ip-documents`) | `UseDevelopmentStorage=true` |
 | **Mock SFTP** | `ip-platform-sftp` | `localhost:2222` (`/upload`) | `pto_bulk` / `pto_local_pass` |
+| **Mock Bank Gateway** | `ip-platform-mock-bank` | `http://localhost:8090` (Scalar `/scalar/v1`) | `X-Mock-Behavior` / `/mock-gw/admin/*` |
 
 ### 2. Start the `.NET 11` Modular Monolith API
 In `Development` mode, EF Core 11 migrations (`ops`, `tenancy`, `docketing`, `payments`) run automatically on startup and `OutboxRelayWorker` connects to RabbitMQ:
@@ -175,8 +176,10 @@ Four strictly isolated Bounded Contexts share zero cross-module code references 
 │   │   ├── Modules/                    # Tenancy | Docketing | Payments | OpsAudit (Domain/App/Infra)
 │   │   └── Host.Api/                   # Minimal APIs, Middleware, MassTransit, OutboxRelayWorker
 │   └── tests/                          # UnitTests (62) + ArchitectureTests (44) + Testcontainers (22)
-├── frontend/                           # Angular 22 Standalone Components, Signal Forms, Vitest (9)
-├── infra/
+├── frontend/                           # Angular 22 Standalone Components, Signal Forms, Vitest (10)
+├── services/
+│   └── mock-bank-gateway/              # Standalone .NET 11 Mock Payment Gateway & Bank Simulator (:8090)
+├── infra/                              # Docker Compose, Minikube/Desktop K8s, Terraform, Helm (incl. sandbox)
 │   ├── docker-compose.yml              # PostgreSQL 16 + RabbitMQ + Azurite + atmoz/sftp
 │   ├── terraform/                      # Private-Link Azure AKS, PG Flexible, ASB Premium, Blob, KV
 │   ├── helm/ip-platform/               # Non-root pods, Key Vault CSI, Workload Identity, KEDA

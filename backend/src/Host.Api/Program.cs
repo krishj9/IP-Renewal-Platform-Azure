@@ -21,6 +21,7 @@ using IpPlatform.Modules.Tenancy.Infrastructure.Messaging;
 using IpPlatform.Modules.Tenancy.Infrastructure.Persistence;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -81,6 +82,9 @@ builder.Services.AddMassTransit(x =>
 // Transactional Outbox Relay Background Worker
 builder.Services.AddHostedService<OutboxRelayWorker>();
 
+// OpenAPI document generation (/openapi/v1.json) & Scalar UI (/scalar/v1) in Development
+builder.Services.AddOpenApi();
+
 // Readiness Health Checks
 builder.Services.AddHealthChecks()
     .AddCheck<PostgresHealthCheck>("postgres", tags: ["ready"])
@@ -127,6 +131,11 @@ app.UseCors("Frontend");
 app.UseMiddleware<RequestContextMiddleware>();
 
 app.MapHealthEndpoints();
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.MapScalarApiReference();
+}
 app.MapTenancyEndpoints();
 app.MapDocketingEndpoints();
 app.MapPaymentsEndpoints();

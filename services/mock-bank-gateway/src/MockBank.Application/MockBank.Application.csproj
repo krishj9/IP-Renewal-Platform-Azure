@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\MockBank.Domain\MockBank.Domain.csproj" />
+  </ItemGroup>
+</Project>

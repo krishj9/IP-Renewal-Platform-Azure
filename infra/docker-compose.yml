@@ -59,6 +59,40 @@ services:
     volumes:
       - sftp_data:/home/${SFTP_USER:-pto_bulk}/upload
 
+  mock-bank-gateway:
+    build:
+      context: ../services/mock-bank-gateway
+      dockerfile: Dockerfile
+    container_name: ip-platform-mock-bank
+    ports:
+      - "${MOCK_BANK_PORT:-8090}:8090"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Database__Provider: Postgres
+      Database__EnsureCreatedOnStartup: "true"
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=${POSTGRES_DB:-ip_platform};Username=${POSTGRES_USER:-ip_user};Password=${POSTGRES_PASSWORD:-ip_local_dev_password}"
+      Sftp__Host: sftp
+      Sftp__Port: "22"
+      Sftp__Username: ${SFTP_USER:-pto_bulk}
+      Sftp__Password: ${SFTP_PASS:-pto_local_pass}
+      Sftp__RootDirectory: /upload
+      Webhook__PlatformBaseUrl: ${MOCK_BANK_WEBHOOK_TARGET:-http://host.docker.internal:5080}
+      Webhook__SigningSecret: ${PAYMENT_WEBHOOK_SECRET:-ip-platform-dev-webhook-hmac-secret-v1}
+      Pgp__SandboxDevSeed: ip-platform-local-sandbox-pgp-v1
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      sftp:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8090/health/live || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+
 volumes:
   pg_data:
   azurite_data:

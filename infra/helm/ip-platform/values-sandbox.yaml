@@ -1,0 +1,33 @@
+# Helm values override for AKS `sandbox` namespace — enables standalone Mock Bank Gateway & Simulator.
+# Secrets (ConnectionStrings__DefaultConnection, Webhook__SigningSecret, Sftp__Password, PGP keys)
+# are sourced strictly from Azure Key Vault via AKS Workload Identity + Key Vault CSI Driver.
+global:
+  environment: sandbox
+
+api:
+  replicaCount: 1
+  applyMigrationsOnStartup: true
+
+web:
+  replicaCount: 1
+
+keda:
+  enabled: false
+
+mockBankGateway:
+  enabled: true
+  replicaCount: 1
+  sftp:
+    # Override via --set mockBankGateway.sftp.host=<storageAccount>.blob.core.windows.net
+    host: "REPLACE_WITH_AZURE_BLOB_SFTP_HOST"
+    port: "22"
+    rootDirectory: "/upload"
+    nachaInboundDir: "outbound/nacha"
+    virtualCardInboundDir: "outbound/vcard"
+    positivePayIssuesInboundDir: "outbound/positive-pay/issues"
+    positivePayDecisionsInboundDir: "outbound/positive-pay/decisions"
+    nachaAckOutboundDir: "inbound/nacha/ack"
+    nachaReturnsOutboundDir: "inbound/nacha/returns"
+    virtualCardSettlementOutboundDir: "inbound/vcard/settlement"
+    positivePayExceptionsOutboundDir: "inbound/positive-pay/exceptions"
+    bai2OutboundDir: "inbound/bai2"

@@ -1,0 +1,65 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Length 903 >>
+stream
+BT
+/F1 18 Tf
+72 720 Td
+(MOCK PTO OFFICIAL PAYMENT RECEIPT) Tj
+/F1 11 Tf
+0 -26 Td
+(FOR LOCAL TESTING ONLY - NOT AN OFFICIAL GOVERNMENT RECEIPT) Tj
+0 -20 Td
+(------------------------------------------------------------) Tj
+0 -18 Td
+(Channel:           MANUAL_RECEIPT \(Ops Exception Resolution\)) Tj
+0 -18 Td
+(Receipt Reference: MOCK-RCPT-2026-000142) Tj
+0 -18 Td
+(Jurisdiction:      European Patent Office \(EP\) / Mock PTO) Tj
+0 -18 Td
+(Patent Number:     EP-9876543-B1) Tj
+0 -18 Td
+(Window:            EP-YR-04) Tj
+0 -18 Td
+(PTO Fee Paid:      USD 1,200.00 \(120000 minor units\)) Tj
+0 -18 Td
+(Agent Fee Paid:    USD 0.00) Tj
+0 -18 Td
+(Payment Date:      2026-12-26) Tj
+0 -18 Td
+(Status:            CONFIRMED_PAID \(Mock Verification\)) Tj
+0 -18 Td
+(------------------------------------------------------------) Tj
+0 -18 Td
+(Upload on /ops Exception Queue when resolving MANUAL_RECEIPT.) Tj
+0 -18 Td
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000247 00000 n 
+0000000317 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1271
+%%EOF

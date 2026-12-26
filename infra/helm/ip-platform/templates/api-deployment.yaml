@@ -46,6 +46,16 @@ spec:
               value: "false"
             - name: Database__ApplyMigrationsOnStartup
               value: {{ .Values.api.applyMigrationsOnStartup | quote }}
+            {{- if and .Values.mockBankGateway.enabled (eq .Values.global.environment "sandbox") }}
+            - name: PaymentGateway__Mode
+              value: "Http"
+            - name: PaymentGateway__BaseUrl
+              value: "http://{{ include "ip-platform.fullname" . }}-mock-bank:{{ .Values.mockBankGateway.service.port }}"
+            - name: Pgp__PlatformPrivateKeyPath
+              value: "/mnt/secrets-store/Pgp--PlatformPrivateKeyArmored"
+            - name: Pgp__BankPublicKeyPath
+              value: "/mnt/secrets-store/Pgp--BankPublicKeyArmored"
+            {{- end }}
             {{- range $idx, $origin := .Values.api.allowedOrigins }}
             - name: Cors__AllowedOrigins__{{ $idx }}
               value: {{ $origin | quote }}

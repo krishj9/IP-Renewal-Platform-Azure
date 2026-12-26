@@ -249,6 +249,12 @@ spec:
               value: pto_local_pass
             - name: Sftp__UploadDirectory
               value: /upload
+            - name: PaymentGateway__Mode
+              value: Http
+            - name: PaymentGateway__BaseUrl
+              value: http://mock-bank-gateway:8090
+            - name: Pgp__SandboxDevSeed
+              value: ip-platform-local-sandbox-pgp-v1
             - name: Cors__AllowedOrigins__0
               value: "http://localhost:8080"
           livenessProbe:
@@ -283,6 +289,86 @@ spec:
     - name: http
       port: 8080
       targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mock-bank-gateway
+  namespace: ip-platform-local
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mock-bank-gateway
+  template:
+    metadata:
+      labels:
+        app: mock-bank-gateway
+    spec:
+      containers:
+        - name: mock-bank-gateway
+          image: mock-bank-gateway:local
+          imagePullPolicy: Never
+          ports:
+            - name: http
+              containerPort: 8090
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: Development
+            - name: Database__Provider
+              value: Postgres
+            - name: Database__EnsureCreatedOnStartup
+              value: "true"
+            - name: ConnectionStrings__DefaultConnection
+              value: "Host=postgres;Port=5432;Database=ip_platform;Username=ip_user;Password=ip_local_dev_password"
+            - name: Sftp__Host
+              value: sftp
+            - name: Sftp__Port
+              value: "2222"
+            - name: Sftp__Username
+              value: pto_bulk
+            - name: Sftp__Password
+              value: pto_local_pass
+            - name: Sftp__RootDirectory
+              value: /upload
+            - name: Webhook__PlatformBaseUrl
+              value: http://ip-platform-api:8080
+            - name: Webhook__SigningSecret
+              value: ip-platform-dev-webhook-hmac-secret-v1
+            - name: Pgp__SandboxDevSeed
+              value: ip-platform-local-sandbox-pgp-v1
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mock-bank-gateway
+  namespace: ip-platform-local
+spec:
+  selector:
+    app: mock-bank-gateway
+  ports:
+    - name: http
+      port: 8090
+      targetPort: 8090
 ---
 apiVersion: apps/v1
 kind: Deployment

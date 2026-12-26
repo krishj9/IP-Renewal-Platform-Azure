@@ -102,6 +102,42 @@ public sealed class ProcessPaymentWebhookCommandHandler(
                 await unitOfWork.SaveChangesAsync(ct);
                 break;
 
+            case "payment.settled":
+                if (instruction.Rail == PaymentRail.ACH_API)
+                {
+                    instruction.MarkAchSettledProvisional(request.ExternalTransactionId, nowUtc);
+                }
+                else
+                {
+                    instruction.MarkCardCaptured(
+                        request.ExternalTransactionId,
+                        request.ProcessorFeeMinorUnits,
+                        request.NetworkReference,
+                        nowUtc);
+                }
+                await MarkLinkedInvoicePaidAsync(instruction, nowUtc, ct);
+                await unitOfWork.SaveChangesAsync(ct);
+                break;
+
+            case "payment.failed":
+                var failCode = request.ReturnOrDisputeCode ?? "card_declined";
+                var failDetail = request.Detail ?? $"Payment failed at gateway ({failCode}).";
+                var isHard = failCode is "stolen_card" or "invalid_account" or "pickup_card";
+                instruction.MarkDeclined(attempt: null, isHard, failCode, failDetail, nowUtc);
+                await unitOfWork.SaveChangesAsync(ct);
+
+                var failTicket = await exceptionTicketService.CreateAsync(new CreateExceptionTicketRequest(
+                    instruction.TenantId,
+                    instruction.RenewalOrderId ?? instruction.Id,
+                    PtoTransactionId: null,
+                    Channel: instruction.Rail.ToString(),
+                    Category: "PAYMENT_RAIL_DECLINED",
+                    DueDate: DateOnly.FromDateTime(DateTime.UtcNow.AddDays(5)),
+                    Summary: $"Payment Gateway Failure ({failCode}) on instruction {instruction.Id:N}",
+                    Detail: failDetail), ct);
+                ticketId = failTicket.Id;
+                break;
+
             case "charge.dispute.created":
                 var disputeCode = request.ReturnOrDisputeCode ?? "fraudulent";
                 var disputeFee = request.DisputeFeeMinorUnits ?? 1_500L;
@@ -128,6 +164,7 @@ public sealed class ProcessPaymentWebhookCommandHandler(
                 break;
 
             case "ach.transfer.returned":
+            case "ach.returned":
                 var returnReason = AchReturnReason.Parse(request.ReturnOrDisputeCode ?? "R01");
                 var returnDetail = request.Detail ?? $"{returnReason.Code}: {returnReason.Description}";
                 instruction.MarkAchReturned(returnReason, returnDetail, nowUtc);

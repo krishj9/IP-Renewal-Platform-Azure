@@ -73,10 +73,26 @@ public static class PaymentsModuleExtensions
         services.AddSingleton<MockAgentPtoAdapter>();
         services.AddSingleton<IPtoGatewayResolver, PtoGatewayResolver>();
 
+        services.Configure<PlatformPgpOptions>(configuration.GetSection(PlatformPgpOptions.SectionName));
+        services.Configure<PaymentGatewayOptions>(configuration.GetSection(PaymentGatewayOptions.SectionName));
+        var gatewayBaseUrl = configuration["PaymentGateway:BaseUrl"] ?? "http://localhost:8090";
+        var gatewayTimeoutSeconds = configuration.GetValue("PaymentGateway:TimeoutSeconds", 10);
+
+        services.AddHttpClient<HttpCardPaymentRailAdapter>(client =>
+        {
+            client.BaseAddress = new Uri(gatewayBaseUrl);
+            client.Timeout = TimeSpan.FromSeconds(Math.Max(2, gatewayTimeoutSeconds));
+        });
+        services.AddHttpClient<HttpAchApiRailAdapter>(client =>
+        {
+            client.BaseAddress = new Uri(gatewayBaseUrl);
+            client.Timeout = TimeSpan.FromSeconds(Math.Max(2, gatewayTimeoutSeconds));
+        });
+
         services.AddSingleton<IMockRailModeStore, InMemoryMockRailModeStore>();
         services.AddSingleton<MockCardPaymentRailAdapter>();
         services.AddSingleton<MockAchApiRailAdapter>();
-        services.AddSingleton<IPaymentRailResolver, PaymentRailResolver>();
+        services.AddScoped<IPaymentRailResolver, PaymentRailResolver>();
         services.AddSingleton<IWebhookSignatureVerifier, HmacSha256WebhookVerifier>();
 
         return services;

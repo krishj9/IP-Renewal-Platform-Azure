@@ -174,19 +174,60 @@ interface RegisterInstrumentFormModel {
 
       <section class="card" aria-labelledby="instruments-heading">
         <div class="card-header">
-          <h2 id="instruments-heading">Tokenized Payment Instruments &amp; Rail Funding (Slice 5)</h2>
+          <div>
+            <h2 id="instruments-heading">Payment Methods</h2>
+            <p class="section-subtitle">
+              Add a company bank account (ACH) or credit card to pay invoices below.
+              This demo uses safe mock tokens instead of real card or account numbers.
+            </p>
+          </div>
           <span class="pill" [class.ok]="canManageInstruments()">
-            Manage: COMPANY_ADMIN / FINANCE_APPROVER
+            @if (canManageInstruments()) {
+              Editable as {{ session.role() }}
+            } @else {
+              Requires COMPANY_ADMIN or FINANCE_APPROVER
+            }
           </span>
         </div>
 
+        <ol class="steps-bar" aria-label="How payment methods work">
+          <li class="step" [class.done]="instruments().length > 0">
+            <span class="step-num">1</span>
+            <div>
+              <strong>Add a payment method</strong>
+              <small>Choose Bank Account or Credit Card on the right</small>
+            </div>
+          </li>
+          <li class="step" [class.done]="hasVerifiedInstrument()">
+            <span class="step-num">2</span>
+            <div>
+              <strong>Verify (if needed)</strong>
+              <small>Cards are instant; ACH can use test deposits (32&cent; &amp; 45&cent;)</small>
+            </div>
+          </li>
+          <li class="step" [class.done]="instructions().length > 0">
+            <span class="step-num">3</span>
+            <div>
+              <strong>Pay an invoice</strong>
+              <small>Use the Pay buttons in the Invoices section below</small>
+            </div>
+          </li>
+        </ol>
+
+        @if (!canManageInstruments()) {
+          <div class="notice warn" style="margin-bottom: 1rem;">
+            You are currently viewing as <strong>{{ session.role() }}</strong>. Switch to
+            <strong>COMPANY_ADMIN</strong> or <strong>FINANCE_APPROVER</strong> in the top bar to add, verify, or use payment methods.
+          </div>
+        }
+
         <div class="rail-grid">
           <div class="rail-col">
-            <h3 class="sub-heading">Registered Instruments (PCI-DSS SAQ-A Vault Tokens)</h3>
+            <h3 class="sub-heading">Saved Payment Methods</h3>
             @if (instruments().length === 0) {
               <div class="empty-state">
-                <p>No tokenized Card or Corporate ACH instruments yet.</p>
-                <small>Register a <code>pm_cc_*</code> card or <code>ba_tok_*</code> ACH bank token on the right.</small>
+                <p><strong>No payment methods added yet.</strong></p>
+                <small>Use the pre-filled form on the right to add a demo Bank Account or Credit Card in one click.</small>
               </div>
             } @else {
               <div class="instrument-list">
@@ -195,31 +236,40 @@ interface RegisterInstrumentFormModel {
                     <div class="instrument-top">
                       <div>
                         <span class="inv-type" [class.renewal]="inst.instrumentType === 'BANK_ACH'">
-                          {{ inst.instrumentType }}
+                          {{ inst.instrumentType === 'BANK_ACH' ? 'Bank ACH' : 'Credit Card' }}
                         </span>
-                        <strong>{{ inst.brandOrBank }} •••• {{ inst.last4 }}</strong>
+                        <strong>{{ inst.brandOrBank }} &bull;&bull;&bull;&bull; {{ inst.last4 }}</strong>
                         @if (inst.routingLast4) {
-                          <small class="muted"> · Routing *****{{ inst.routingLast4 }}</small>
+                          <small class="muted"> &middot; Routing &bull;&bull;&bull;&bull;&bull;{{ inst.routingLast4 }}</small>
+                        }
+                        @if (inst.instrumentType === 'CARD' && inst.expMonth && inst.expYear) {
+                          <small class="muted"> &middot; Exp {{ inst.expMonth }}/{{ inst.expYear }}</small>
                         }
                       </div>
                       <span class="status-badge" [attr.data-status]="inst.verificationStatus">
                         {{ inst.verificationStatus }}
                       </span>
                     </div>
-                    <div class="sub">Token: <code>{{ inst.externalToken }}</code></div>
-                    @if (inst.statusReason) {
-                      <div class="sub">{{ inst.statusReason }}</div>
-                    }
+                    <div class="sub">
+                      @if (inst.verificationStatus === 'VERIFIED') {
+                        Ready to use on invoices below.
+                      } @else if (inst.verificationStatus === 'MICRO_DEPOSITS_SENT') {
+                        Needs verification before you can pay with this account.
+                      } @else if (inst.statusReason) {
+                        {{ inst.statusReason }}
+                      }
+                    </div>
+                    <div class="sub">Demo token: <code>{{ inst.externalToken }}</code></div>
                     @if (inst.verificationStatus === 'MICRO_DEPOSITS_SENT' && canManageInstruments()) {
                       <div class="micro-bar">
-                        <span class="sub">Verify test micro-deposits (dev: 32¢ &amp; 45¢, attempts {{ inst.failedVerifyAttempts }}/3):</span>
+                        <span class="sub">Confirm the two test deposits (32&cent; &amp; 45&cent;, attempts {{ inst.failedVerifyAttempts }}/3):</span>
                         <button
                           type="button"
                           class="btn-approve"
                           (click)="verifyMicroDeposits(inst.id, 32, 45)"
                           [disabled]="busyInstrumentId() === inst.id"
                         >
-                          Verify 32¢ &amp; 45¢
+                          Verify 32&cent; &amp; 45&cent;
                         </button>
                       </div>
                     }
@@ -228,30 +278,30 @@ interface RegisterInstrumentFormModel {
               </div>
             }
 
-            <h3 class="sub-heading" style="margin-top: 1rem;">Active Card / ACH Payment Instructions</h3>
+            <h3 class="sub-heading" style="margin-top: 1.15rem;">Payment Activity</h3>
             @if (instructions().length === 0) {
-              <div class="empty-state">
-                <small>Fund any issued invoice below via verified Card (Auth/Capture) or Corporate ACH (CCD/CTX).</small>
+              <div class="empty-state compact">
+                <small>No payments initiated yet. Once you have a verified method, click <strong>Pay</strong> on any issued invoice below.</small>
               </div>
             } @else {
               <div class="table-wrap">
                 <table class="data-table">
                   <thead>
                     <tr>
-                      <th>Rail</th>
+                      <th>Method</th>
                       <th>Amount</th>
                       <th>Status</th>
-                      <th>External / Attempts</th>
-                      <th>Action</th>
+                      <th>Reference</th>
+                      <th>Next Action</th>
                     </tr>
                   </thead>
                   <tbody>
                     @for (pi of instructions(); track pi.id) {
                       <tr>
                         <td>
-                          <code>{{ pi.rail }}</code>
+                          <code>{{ pi.rail === 'ACH_API' ? 'ACH Bank' : 'Credit Card' }}</code>
                           @if (pi.secCode) {
-                            <div class="sub">SEC: {{ pi.secCode }}</div>
+                            <div class="sub">Corporate {{ pi.secCode }}</div>
                           }
                         </td>
                         <td><strong>{{ pi.amountMinorUnits | money : pi.currency }}</strong></td>
@@ -273,8 +323,10 @@ interface RegisterInstrumentFormModel {
                               (click)="captureInstruction(pi.id)"
                               [disabled]="busyInstructionId() === pi.id"
                             >
-                              Capture
+                              Capture Charge
                             </button>
+                          } @else if (pi.status === 'AUTHORIZED') {
+                            <small class="muted">Switch to FINANCE_APPROVER to capture</small>
                           } @else {
                             <small class="muted">{{ pi.lastDetail ?? '—' }}</small>
                           }
@@ -288,39 +340,57 @@ interface RegisterInstrumentFormModel {
           </div>
 
           <form (submit)="onRegisterInstrument($event)" novalidate class="instrument-form">
-            <h3 class="sub-heading">Register Tokenized Instrument</h3>
-            <label class="field">
-              <span>Instrument Type</span>
-              <select [formField]="instrumentForm.instrumentType">
-                <option value="CARD">CARD (pm_cc_*)</option>
-                <option value="BANK_ACH">BANK_ACH (ba_tok_* · CCD/CTX)</option>
-              </select>
-            </label>
+            <div class="form-head">
+              <h3 class="sub-heading" style="margin: 0;">Add a Payment Method</h3>
+              <small class="sub">Pre-filled with sample values for quick testing</small>
+            </div>
+
+            <div class="type-toggle" role="group" aria-label="Payment method type">
+              <button
+                type="button"
+                class="toggle-btn"
+                [class.active]="instrumentTypeValue() === 'BANK_ACH'"
+                (click)="selectInstrumentType('BANK_ACH')"
+              >
+                Bank Account (ACH)
+              </button>
+              <button
+                type="button"
+                class="toggle-btn"
+                [class.active]="instrumentTypeValue() === 'CARD'"
+                (click)="selectInstrumentType('CARD')"
+              >
+                Credit Card
+              </button>
+            </div>
 
             <label class="field">
-              <span>Vault Token (Never Raw PAN)</span>
-              <input type="text" [formField]="instrumentForm.externalToken" placeholder="pm_cc_9f8e7d6c or ba_tok_778899aa" />
-            </label>
-
-            <label class="field">
-              <span>Brand or Bank Name</span>
-              <input type="text" [formField]="instrumentForm.brandOrBank" placeholder="VISA or Silicon Valley Commercial" />
+              <span>{{ instrumentTypeValue() === 'BANK_ACH' ? 'Bank Name' : 'Card Brand' }}</span>
+              <input
+                type="text"
+                [formField]="instrumentForm.brandOrBank"
+                [placeholder]="instrumentTypeValue() === 'BANK_ACH' ? 'e.g., Silicon Valley Commercial Bank' : 'e.g., Visa Corporate'"
+              />
             </label>
 
             <div class="row-2">
               <label class="field">
                 <span>Last 4 Digits</span>
-                <input type="text" [formField]="instrumentForm.last4" placeholder="4242" />
+                <input
+                  type="text"
+                  [formField]="instrumentForm.last4"
+                  [placeholder]="instrumentTypeValue() === 'BANK_ACH' ? '6789' : '4242'"
+                />
               </label>
 
               @if (instrumentTypeValue() === 'BANK_ACH') {
                 <label class="field">
-                  <span>9-Digit ABA Routing</span>
+                  <span>Routing Number (9 digits)</span>
                   <input type="text" [formField]="instrumentForm.routingNumber9Digits" placeholder="021000021" />
                 </label>
               } @else {
                 <label class="field">
-                  <span>Exp Month / Year</span>
+                  <span>Expiry (MM / YYYY)</span>
                   <div class="row-2">
                     <input type="text" [formField]="instrumentForm.expMonth" placeholder="12" />
                     <input type="text" [formField]="instrumentForm.expYear" placeholder="2029" />
@@ -332,17 +402,44 @@ interface RegisterInstrumentFormModel {
             @if (instrumentTypeValue() === 'BANK_ACH') {
               <label class="checkbox-field">
                 <input type="checkbox" [formField]="instrumentForm.instantVerified" />
-                <span>Instant Open-Banking Verified (uncheck to test Micro-Deposits)</span>
+                <span>Skip test deposits (mark bank account as verified immediately)</span>
               </label>
             }
 
+            <details class="advanced-box">
+              <summary>Advanced: Mock vault token</summary>
+              <label class="field" style="margin-top: 0.5rem;">
+                <span>Token ID <small class="muted">(never enter a real card or bank number)</small></span>
+                <input
+                  type="text"
+                  [formField]="instrumentForm.externalToken"
+                  [placeholder]="instrumentTypeValue() === 'BANK_ACH' ? 'ba_tok_acme_treasury_01' : 'pm_cc_acme_corp_01'"
+                />
+              </label>
+              <small class="sub">
+                {{ instrumentTypeValue() === 'BANK_ACH'
+                  ? 'Corporate ACH tokens start with ba_tok_ (PCI-DSS SAQ-A safe mock).'
+                  : 'Card tokens start with pm_cc_ (PCI-DSS SAQ-A safe mock).' }}
+              </small>
+            </details>
+
             <button
               type="submit"
-              class="btn-approve"
+              class="btn-approve btn-block"
               [disabled]="savingInstrument() || !canManageInstruments() || !hasTenant()"
             >
-              {{ savingInstrument() ? 'Registering...' : 'Register Vault Instrument' }}
+              @if (savingInstrument()) {
+                Adding...
+              } @else if (instrumentTypeValue() === 'BANK_ACH') {
+                Add Bank Account
+              } @else {
+                Add Credit Card
+              }
             </button>
+
+            <small class="sub center-hint">
+              Simulated environment &mdash; no real money is charged.
+            </small>
           </form>
         </div>
       </section>
@@ -408,7 +505,7 @@ interface RegisterInstrumentFormModel {
                         (click)="fundInvoice(inv, 'CREDIT_CARD_API')"
                         [disabled]="busyInstructionId() === inv.invoiceId"
                       >
-                        Auth Card
+                        Pay with Card
                       </button>
                     }
                     @if (inv.status === 'ISSUED' && canManageInstruments() && verifiedAchInstrument()) {
@@ -418,7 +515,7 @@ interface RegisterInstrumentFormModel {
                         (click)="fundInvoice(inv, 'ACH_API')"
                         [disabled]="busyInstructionId() === inv.invoiceId"
                       >
-                        Pay ACH (CCD)
+                        Pay with ACH
                       </button>
                     }
                     <strong class="inv-total">
@@ -841,6 +938,132 @@ interface RegisterInstrumentFormModel {
       color: #334155;
     }
 
+    .section-subtitle {
+      margin: 0.25rem 0 0;
+      font-size: 0.82rem;
+      color: #64748b;
+      max-width: 680px;
+    }
+
+    .steps-bar {
+      list-style: none;
+      margin: 0 0 1rem;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.65rem;
+    }
+
+    @media (max-width: 760px) {
+      .steps-bar {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .step {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+      padding: 0.65rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+    }
+
+    .step.done {
+      border-color: #86efac;
+      background: #f0fdf4;
+    }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+      font-size: 0.74rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step.done .step-num {
+      background: #16a34a;
+      color: #ffffff;
+    }
+
+    .step strong {
+      display: block;
+      font-size: 0.8rem;
+      color: #0f172a;
+    }
+
+    .step small {
+      display: block;
+      font-size: 0.73rem;
+      color: #64748b;
+    }
+
+    .empty-state.compact {
+      padding: 1rem;
+    }
+
+    .form-head {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .type-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.35rem;
+      background: #e2e8f0;
+      padding: 0.25rem;
+      border-radius: 8px;
+    }
+
+    .toggle-btn {
+      background: transparent;
+      color: #334155;
+      padding: 0.42rem 0.6rem;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .toggle-btn.active {
+      background: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
+    }
+
+    .advanced-box {
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 0.45rem 0.6rem;
+      background: #ffffff;
+      font-size: 0.76rem;
+    }
+
+    .advanced-box summary {
+      cursor: pointer;
+      color: #475569;
+      font-weight: 600;
+    }
+
+    .btn-block {
+      width: 100%;
+      padding: 0.55rem 0.8rem;
+      font-size: 0.82rem;
+    }
+
+    .center-hint {
+      text-align: center;
+    }
+
     .status-badge[data-status='VERIFIED'],
     .status-badge[data-status='CAPTURED'],
     .status-badge[data-status='SETTLED_PROVISIONAL'],
@@ -929,6 +1152,39 @@ export class RenewalsPageComponent {
         (i) => i.instrumentType === 'BANK_ACH' && i.verificationStatus === 'VERIFIED',
       ) ?? null,
   );
+  readonly hasVerifiedInstrument = computed(
+    () => this.verifiedCardInstrument() !== null || this.verifiedAchInstrument() !== null,
+  );
+
+  selectInstrumentType(type: PaymentInstrumentType): void {
+    if (type === this.instrumentFormModel().instrumentType) {
+      return;
+    }
+
+    if (type === 'CARD') {
+      this.instrumentFormModel.set({
+        instrumentType: 'CARD',
+        externalToken: 'pm_cc_acme_corp_01',
+        brandOrBank: 'Visa Corporate',
+        last4: '4242',
+        routingNumber9Digits: '',
+        expMonth: '12',
+        expYear: '2029',
+        instantVerified: true,
+      });
+    } else {
+      this.instrumentFormModel.set({
+        instrumentType: 'BANK_ACH',
+        externalToken: 'ba_tok_acme_treasury_01',
+        brandOrBank: 'Silicon Valley Commercial Bank',
+        last4: '6789',
+        routingNumber9Digits: '021000021',
+        expMonth: '12',
+        expYear: '2029',
+        instantVerified: false,
+      });
+    }
+  }
 
   constructor() {
     if (this.hasTenant()) {
@@ -995,8 +1251,13 @@ export class RenewalsPageComponent {
             isDefault: true,
           }),
         );
+        const label = created.instrumentType === 'BANK_ACH' ? 'bank account' : 'credit card';
+        const nextHint =
+          created.verificationStatus === 'MICRO_DEPOSITS_SENT'
+            ? ' Next: click "Verify 32¢ & 45¢" on the left to activate it.'
+            : ' Next: click Pay on any issued invoice below.';
         this.successMessage.set(
-          `Registered ${created.instrumentType} instrument •••• ${created.last4} (${created.verificationStatus}).`,
+          `Added ${label} •••• ${created.last4} (${created.verificationStatus}).${nextHint}`,
         );
         await this.refreshAll();
       } catch (err) {

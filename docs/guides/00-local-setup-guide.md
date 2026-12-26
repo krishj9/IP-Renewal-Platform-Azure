@@ -1,23 +1,24 @@
-# 00 — Local Setup Guide (Docker Compose & Minikube)
+# 00 — Local Setup Guide (Docker Compose, Minikube & Docker Desktop Kubernetes)
 
-Step-by-step instructions for running the **IP & Trademark Renewal Platform** locally using either:
+Step-by-step instructions for running the **IP & Trademark Renewal Platform** locally using any of three modes:
 
 1. **Docker Compose (Hybrid Local Dev)** — Runs the 4 backing services (`PostgreSQL 16`, `RabbitMQ 3`, `Azurite`, `Mock SFTP`) in Docker while you run the `.NET 11` API and `Angular 22` SPA directly on your host with hot reload and the `DEV MODE` role switcher.
 2. **Local Kubernetes with Minikube** — Builds container images for both the `.NET 11` API and `Angular 22` + Nginx SPA and deploys the entire 6-service stack into a local Minikube cluster (`ip-platform-local` namespace) with zero Azure account required.
+3. **Docker Desktop Built-in Kubernetes** — Deploys the exact same [`infra/k8s/local-minikube.yaml`](../../infra/k8s/local-minikube.yaml) manifest directly to Docker Desktop's built-in Kubernetes cluster (`docker-desktop` context) without installing Minikube.
 
 ---
 
 ## Choosing a Local Setup Mode
 
-| Feature | Option 1: Docker Compose (`infra/docker-compose.yml`) | Option 2: Minikube (`infra/k8s/local-minikube.yaml`) |
-| :--- | :--- | :--- |
-| **Best for** | Day-to-day coding, debugging, live UI walkthroughs, running tests | Testing full container builds, Kubernetes manifests, Nginx reverse proxy, and pod probes |
-| **Backing services** | 4 containers via Docker Compose (`postgres`, `rabbitmq`, `azurite`, `sftp`) | 4 Deployments + Services inside Minikube (`ip-platform-local`) |
-| **API & Web runtime** | Host processes (`dotnet run` on `:5080`, `npm start` on `:4200`) | Containerized pods (`ip-platform-api:local` + `ip-platform-web:local` on `:8080`) |
-| **Browser URL** | [http://localhost:4200](http://localhost:4200) (CORS → `:5080`) | [http://localhost:8080](http://localhost:8080) (Nginx proxies `/api/` and `/health/` → `ip-platform-api:8080`) |
-| **`DEV MODE` Role Switcher** | **Visible** (`environment.development.ts`, `devMode: true`) | **Hidden** (`frontend/Dockerfile` uses `production` config, `devMode: false`) |
-| **Data persistence** | Named Docker volumes (`pg_data`, `azurite_data`, `sftp_data`) | Ephemeral container storage (resets when pods or namespace are recreated) |
-| **Azure account needed?** | No | No (uses `infra/k8s/local-minikube.yaml`, not the AKS Helm chart) |
+| Feature | Option 1: Docker Compose (`infra/docker-compose.yml`) | Option 2: Minikube (`infra/k8s/local-minikube.yaml`) | Option 3: Docker Desktop Kubernetes (`infra/k8s/local-minikube.yaml`) |
+| :--- | :--- | :--- | :--- |
+| **Best for** | Day-to-day coding, debugging, live UI walkthroughs, running tests | Testing full container builds & K8s in a separate Minikube VM/container | Testing full container builds & K8s using Docker Desktop's built-in cluster |
+| **Backing services** | 4 containers via Docker Compose (`postgres`, `rabbitmq`, `azurite`, `sftp`) | 4 Deployments + Services inside Minikube (`ip-platform-local`) | 4 Deployments + Services inside `docker-desktop` (`ip-platform-local`) |
+| **API & Web runtime** | Host processes (`dotnet run` on `:5080`, `npm start` on `:4200`) | Containerized pods (`ip-platform-api:local` + `ip-platform-web:local` on `:8080`) | Containerized pods (`ip-platform-api:local` + `ip-platform-web:local` on `:8080`) |
+| **Browser URL** | [http://localhost:4200](http://localhost:4200) (CORS → `:5080`) | [http://localhost:8080](http://localhost:8080) (Nginx proxies `/api/` and `/health/` → `ip-platform-api:8080`) | [http://localhost:8080](http://localhost:8080) (Nginx proxies `/api/` and `/health/` → `ip-platform-api:8080`) |
+| **`DEV MODE` Role Switcher** | **Visible** (`environment.development.ts`, `devMode: true`) | **Hidden** (`frontend/Dockerfile` uses `production` config, `devMode: false`) | **Hidden** (`frontend/Dockerfile` uses `production` config, `devMode: false`) |
+| **Data persistence** | Named Docker volumes (`pg_data`, `azurite_data`, `sftp_data`) | Ephemeral container storage (resets when pods or namespace are recreated) | Ephemeral container storage (resets when pods or namespace are recreated) |
+| **Azure account needed?** | No | No (uses `infra/k8s/local-minikube.yaml`, not the AKS Helm chart) | No (uses `infra/k8s/local-minikube.yaml`, not the AKS Helm chart) |
 
 ```mermaid
 flowchart TB
@@ -110,6 +111,7 @@ Wait until `ip-platform-postgres`, `ip-platform-rabbitmq`, and `ip-platform-azur
 | **RabbitMQ 3** | `ip-platform-rabbitmq` | `rabbitmq:3-management-alpine` | `5672` (AMQP), `15672` (UI) | `guest` / `guest` | MassTransit broker (`renewals-dispatch` and integration event queues) |
 | **Azurite** | `ip-platform-azurite` | `mcr.microsoft.com/azure-storage/azurite:latest` | `10000` (Blob), `10001`, `10002` | `UseDevelopmentStorage=true` | Local Azure Blob Storage emulator (container `ip-documents`) |
 | **Mock SFTP** | `ip-platform-sftp` | `atmoz/sftp:latest` | `2222` | `pto_bulk` / `pto_local_pass` (`/upload`) | USPTO Bulk CSV, PGP NACHA/Virtual Card batches, Positive Pay, and BAI2 files |
+| **Mock Bank Gateway** | `ip-platform-mock-bank` | `services/mock-bank-gateway/Dockerfile` | `8090` | `X-Mock-Behavior` / `/mock-gw/admin/*` | Standalone `.NET 11` Card/ACH REST Gateway, SFTP NACHA/VCard processor, Positive Pay & BAI2 generator (`mock_bank` schema) |
 
 ### Step 1.3: Start the `.NET 11` Modular Monolith API
 
@@ -273,8 +275,11 @@ docker build -f backend/src/Host.Api/Dockerfile -t ip-platform-api:local backend
 # Build Angular 22 + Nginx SPA
 docker build -f frontend/Dockerfile -t ip-platform-web:local frontend
 
-# Confirm both images are available inside Minikube
-docker images | grep ip-platform
+# Build Standalone Mock Payment Gateway & Bank Simulator
+docker build -f services/mock-bank-gateway/Dockerfile -t mock-bank-gateway:local services/mock-bank-gateway
+
+# Confirm all images are available inside Minikube
+docker images | grep -E "ip-platform|mock-bank-gateway"
 ```
 
 > [!TIP]
@@ -437,6 +442,142 @@ minikube stop
 
 ---
 
+## Option 3: Running Locally with Docker Desktop's Built-in Kubernetes
+
+If you already enabled Kubernetes in **Docker Desktop** (**Settings → Kubernetes → Enable Kubernetes**), you can deploy the exact same `infra/k8s/local-minikube.yaml` manifest without installing Minikube.
+
+### Step 3.1: Confirm the `docker-desktop` Context Is Active
+
+```bash
+kubectl config use-context docker-desktop
+kubectl get nodes -o wide
+```
+
+Ensure all nodes report `STATUS: Ready`. Note whether you are using Docker Desktop's **single-node `kubeadm`** cluster (one `docker-desktop` node) or **multi-node `kind`** cluster (`desktop-control-plane`, `desktop-worker`, `desktop-worker2`, `desktop-worker3`, etc.) — this determines whether local images need to be imported into the node `containerd` store.
+
+### Step 3.2: Build Both Container Images on Host Docker
+
+From the **repository root** (no `minikube docker-env` needed):
+
+```bash
+# Build .NET 11 Modular Monolith API
+docker build -f backend/src/Host.Api/Dockerfile -t ip-platform-api:local backend
+
+# Build Angular 22 + Nginx SPA
+docker build -f frontend/Dockerfile -t ip-platform-web:local frontend
+
+# Build Standalone Mock Payment Gateway & Bank Simulator
+docker build -f services/mock-bank-gateway/Dockerfile -t mock-bank-gateway:local services/mock-bank-gateway
+
+# Confirm all images exist locally
+docker images | grep -E "ip-platform|mock-bank-gateway"
+```
+
+> [!TIP]
+> **Multi-node `kind` cluster note (`desktop-worker*` nodes):**
+> Docker Desktop's multi-node `kind` cluster runs each node inside its own `containerd` container. `infra/k8s/local-minikube.yaml` uses `imagePullPolicy: Never`, so if you see `ErrImageNeverPull` on any pod after Step 3.3, import the images into every cluster node:
+>
+> **If `kind` CLI is installed:**
+> ```bash
+> kind load docker-image ip-platform-api:local --name desktop
+> kind load docker-image ip-platform-web:local --name desktop
+> ```
+>
+> **Without `kind` CLI (using `docker` + `ctr` directly — macOS/Linux):**
+> ```bash
+> for img in ip-platform-api:local ip-platform-web:local; do
+>   for node in $(kubectl get nodes -o jsonpath='{.items[*].metadata.name}'); do
+>     echo "Loading $img into $node..."
+>     docker save "$img" | docker exec -i "$node" ctr -n k8s.io images import -
+>   done
+> done
+> ```
+
+*(On Docker Desktop's classic single-node `kubeadm` cluster, host-built images are immediately visible to kubelet with no import step.)*
+
+### Step 3.3: Deploy to Namespace `ip-platform-local`
+
+```bash
+kubectl apply -f infra/k8s/local-minikube.yaml
+```
+
+Watch the pods start:
+
+```bash
+kubectl -n ip-platform-local get pods -w
+```
+
+Or wait for all 6 deployments to become ready:
+
+```bash
+kubectl -n ip-platform-local rollout status deployment/postgres --timeout=2m
+kubectl -n ip-platform-local rollout status deployment/rabbitmq --timeout=2m
+kubectl -n ip-platform-local rollout status deployment/azurite --timeout=2m
+kubectl -n ip-platform-local rollout status deployment/sftp --timeout=2m
+kubectl -n ip-platform-local rollout status deployment/ip-platform-api --timeout=3m
+kubectl -n ip-platform-local rollout status deployment/ip-platform-web --timeout=2m
+```
+
+> [!NOTE]
+> As with Minikube, `ip-platform-api` may briefly restart once (`RESTARTS: 1`) if it boots before `postgres` accepts TCP connections while applying EF Core 11 migrations on startup (`Database__ApplyMigrationsOnStartup=true`).
+
+### Step 3.4: Access the Application & Verify Health
+
+Forward the Nginx SPA service (which proxies `/api/` and `/health/` to `ip-platform-api:8080`):
+
+```bash
+kubectl -n ip-platform-local port-forward svc/ip-platform-web 8080:8080
+```
+
+In a second terminal, verify liveness, readiness, and tenant onboarding:
+
+```bash
+curl -s http://localhost:8080/health/live
+echo ""
+curl -s http://localhost:8080/health/ready
+echo ""
+
+curl -s -X POST http://localhost:8080/api/v1/tenants \
+  -H "Content-Type: application/json" \
+  -H "X-Actor-Id: system-docker-k8s" \
+  -H "X-Role: SYSTEM" \
+  -d '{
+    "legalName": "Desktop K8s Robotics Inc.",
+    "adminFullName": "Ada Lovelace",
+    "billingEmail": "billing@desktopk8s.local",
+    "countryCode": "US",
+    "paymentMethodBrand": "VISA",
+    "paymentMethodLast4": "4242",
+    "paymentMethodToken": "tok_mock_desktop_k8s"
+  }'
+```
+
+Open **[http://localhost:8080](http://localhost:8080)** in your browser. *(Optional: forward RabbitMQ UI with `kubectl -n ip-platform-local port-forward svc/rabbitmq 15672:15672` — login `guest` / `guest`.)*
+
+> [!IMPORTANT]
+> **Production Angular Build Behavior:** Just like Minikube, `frontend/Dockerfile` builds Angular with `defaultConfiguration: production` (`devMode: false`), hiding the top `DEV MODE` role-switcher banner. Use `curl` with `X-Actor-Id`, `X-Role`, and `X-Tenant-Id` headers against `http://localhost:8080/api/v1/*`, or use Option 1 (Docker Compose) for the interactive role switcher.
+
+### Step 3.5: Rebuilding & Teardown
+
+**Rebuild after code changes:**
+```bash
+docker build -f backend/src/Host.Api/Dockerfile -t ip-platform-api:local backend
+docker build -f frontend/Dockerfile -t ip-platform-web:local frontend
+
+# (If using Docker Desktop's multi-node kind cluster, re-run the `ctr` import loop from Step 3.2)
+
+kubectl -n ip-platform-local rollout restart deployment/ip-platform-api deployment/ip-platform-web
+kubectl -n ip-platform-local rollout status deployment/ip-platform-api --timeout=3m
+kubectl -n ip-platform-local rollout status deployment/ip-platform-web --timeout=2m
+```
+
+**Remove the app from Docker Desktop Kubernetes:**
+```bash
+kubectl delete -f infra/k8s/local-minikube.yaml
+```
+
+---
+
 ## Switching Between Modes & Running Automated Tests
 
 ### Avoiding Port & Docker Daemon Conflicts
@@ -492,6 +633,7 @@ All `.NET 11` settings follow standard ASP.NET Core double-underscore (`__`) env
 | Angular (`:4200`) shows connection refused or CORS errors calling `:5080` | `dotnet run` started without `--urls http://localhost:5080` (defaults to `:5000`) | Restart the API with `ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/Host.Api --urls http://localhost:5080`. |
 | API returns `500` / missing relation errors (`ops.audit_entries` does not exist) | `dotnet run` started without `ASPNETCORE_ENVIRONMENT=Development` (`ApplyMigrationsOnStartup` defaults to `false`) | Re-run with `ASPNETCORE_ENVIRONMENT=Development` (or `Database__ApplyMigrationsOnStartup=true`). |
 | Minikube pod stuck in `ErrImageNeverPull` or `ImagePullBackOff` | Images were built on host Docker daemon instead of Minikube's daemon | Run `eval $(minikube -p minikube docker-env)` and rebuild both images, **or** run `minikube image load ip-platform-api:local` and `minikube image load ip-platform-web:local`. |
+| Docker Desktop K8s (`kind` multi-node) pod stuck in `ErrImageNeverPull` | Host-built images were not imported into `desktop-control-plane` / `desktop-worker*` node `containerd` stores | Run the `docker save \| docker exec -i "$node" ctr -n k8s.io images import -` loop (or `kind load docker-image ...`) from Step 3.2. |
 | `frontend/Dockerfile` fails during `npm run build` with native module / `esbuild` error | Stale host `node_modules/` copied into Linux build container | Ensure `frontend/.dockerignore` is present and excludes `node_modules/`, `dist/`, and `.angular/`, then rebuild with `--no-cache`. |
 | `ip-platform-api` shows `CrashLoopBackOff` or `RESTARTS: 1` right after `kubectl apply` | API tried to apply migrations before `postgres` finished booting | Wait 15–30s for `postgres` readiness; check `kubectl -n ip-platform-local logs deployment/ip-platform-api` if it persists beyond 2 minutes. |
 | `DEV MODE` role-switcher banner is missing at `http://localhost:8080` in Minikube | Expected behavior — `frontend/Dockerfile` builds Angular in `production` mode (`devMode: false`) | Use `curl` against `http://localhost:8080/api/v1/*` with `X-Actor-Id`/`X-Role`/`X-Tenant-Id`, or switch to Option 1 (Docker Compose) for the interactive banner. |

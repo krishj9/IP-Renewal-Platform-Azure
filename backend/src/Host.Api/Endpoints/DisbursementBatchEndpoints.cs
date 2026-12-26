@@ -63,6 +63,32 @@ public static class DisbursementBatchEndpoints
         .WithName("ListDisbursementBatches")
         .Produces<IReadOnlyList<DisbursementBatchDto>>(StatusCodes.Status200OK);
 
+        group.MapPost("/payments/batches/ingest-inbound", async (
+            IRequestContext requestContext,
+            ISender sender,
+            CancellationToken ct) =>
+        {
+            if (requestContext.Role is not (Roles.PlatformOps or Roles.FinanceApprover or Roles.System))
+            {
+                throw new DomainException(
+                    "FORBIDDEN_ROLE",
+                    "Ingesting inbound SFTP bank files requires PLATFORM_OPS, FINANCE_APPROVER, or SYSTEM role.",
+                    httpStatusCode: 403);
+            }
+
+            var ack = await sender.Send(new IngestBankFunctionalAckCommand(), ct);
+            var ret = await sender.Send(new IngestNachaReturnFileCommand(), ct);
+            var vcard = await sender.Send(new IngestVirtualCardSettlementFileCommand(), ct);
+
+            return Results.Ok(new BankInboundIngestionResultDto(
+                FilesProcessed: ack.FilesProcessed + ret.FilesProcessed + vcard.FilesProcessed,
+                ItemsUpdated: ack.ItemsUpdated + ret.ItemsUpdated + vcard.ItemsUpdated,
+                ExceptionsOpened: ack.ExceptionsOpened + ret.ExceptionsOpened + vcard.ExceptionsOpened,
+                SummaryNotes: [.. ack.SummaryNotes, .. ret.SummaryNotes, .. vcard.SummaryNotes]));
+        })
+        .WithName("IngestBankSftpInbound")
+        .Produces<BankInboundIngestionResultDto>(StatusCodes.Status200OK);
+
         // Local/sandbox helper: drops a real PGP-signed bank file into atmoz/sftp and immediately runs ingestion.
         group.MapPost("/mocks/bank-sftp/simulate-inbound", async (
             [FromBody] SimulateBankSftpInboundRequest request,

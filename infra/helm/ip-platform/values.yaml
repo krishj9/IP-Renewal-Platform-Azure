@@ -71,3 +71,34 @@ ingress:
   className: nginx
   host: ip-platform.example.com
   tlsSecretName: ip-platform-tls
+
+# Standalone Mock Payment Gateway & Bank Simulator — strictly restricted to AKS `sandbox` namespace.
+mockBankGateway:
+  enabled: false
+  replicaCount: 1
+  image:
+    repository: "REPLACE_WITH_ACR/mock-bank-gateway"
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  service:
+    port: 8090
+  sftp:
+    host: ""
+    port: "22"
+    rootDirectory: "/upload"
+    nachaInboundDir: "inbound/nacha"
+    virtualCardInboundDir: "inbound/vcard"
+    positivePayIssuesInboundDir: "positive-pay/issues"
+    positivePayDecisionsInboundDir: "positive-pay/decisions"
+    nachaAckOutboundDir: "outbound/ack"
+    nachaReturnsOutboundDir: "outbound/returns"
+    virtualCardSettlementOutboundDir: "outbound/vcard"
+    positivePayExceptionsOutboundDir: "positive-pay/exceptions"
+    bai2OutboundDir: "bai2"
+  resources:
+    requests:
+      cpu: 150m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi

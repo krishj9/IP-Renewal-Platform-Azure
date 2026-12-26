@@ -115,4 +115,21 @@ describe('RenewalsPageComponent', () => {
     expect(text).not.toContain('Approve Payment');
     expect(text).toContain('Awaiting FINANCE_APPROVER');
   });
+
+  it('switches form labels and sample defaults between Bank Account (ACH) and Credit Card', async () => {
+    const fixture = setup('FINANCE_APPROVER');
+    await fixture.componentInstance.refreshAll();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent as string).toContain('Add Bank Account');
+    expect(fixture.nativeElement.textContent as string).toContain('Routing Number (9 digits)');
+
+    fixture.componentInstance.selectInstrumentType('CARD');
+    fixture.detectChanges();
+
+    const cardText = fixture.nativeElement.textContent as string;
+    expect(cardText).toContain('Add Credit Card');
+    expect(cardText).toContain('Expiry (MM / YYYY)');
+    expect(cardText).not.toContain('Routing Number (9 digits)');
+  });
 });

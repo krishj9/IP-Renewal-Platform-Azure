@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Pure .NET 11 Domain layer: ZERO external NuGet or framework dependencies -->
+</Project>
