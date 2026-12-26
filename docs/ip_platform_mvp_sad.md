@@ -1,5 +1,7 @@
 # IP & Trademark Management Platform — MVP Solution Architecture Document (SAD)
 
+> **Note:** This repository is a **non-commercial reference architecture and learning prototype**, using mocked PTO adapters and mock payment tokens to demonstrate architectural patterns—not a commercial product or competitor offering.
+
 This Solution Architecture Document (SAD) is the technical companion to the **Domain Primer & Plain-English BRD**. It is scoped **strictly to the MVP (`BR-01` through `BR-09`)** and uses proven enterprise patterns—**Domain-Driven Design (DDD)**, **Clean Architecture**, **Repository & Unit of Work**, **Transactional Outbox**, and **Adapter/Strategy**—so the system is clean to build now and easy to evolve later.
 
 ---

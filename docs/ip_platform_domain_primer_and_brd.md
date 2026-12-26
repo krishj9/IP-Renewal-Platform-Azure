@@ -1,15 +1,17 @@
 # IP & Trademark Management Platform — Domain Primer & Plain-English BRD
 
-This document is written in **plain English with zero technical or cloud jargon**. Its goal is to make the Intellectual Property (IP) management business completely clear before you look at any software architecture or code.
+> **Note:** This repository is a **non-commercial reference architecture and learning prototype**, not a commercial product or competitor to businesses in the IP management industry. References to "our platform", "customers", and "$500/month" describe a fictional sample domain scenario used solely to model realistic multi-tenant architecture, accounting, and payment-safety invariants with mocked PTOs and mock payment tokens.
+
+This document is written in **plain English with zero technical or cloud jargon**. Its goal is to make the Intellectual Property (IP) management domain completely clear before you look at any software architecture or code.
 
 ---
 
 # Part 1: Domain Primer (Plain-English Cheat Sheet)
 
-## What Business Are We Building?
+## Sample Business Domain (Fictional Scenario)
 When a company invents a product (a **patent**) or creates a brand name/logo (a **trademark**), the government grants them legal protection—but only if they **keep paying renewal fees on time**. If a company misses a deadline, they can permanently lose a patent worth millions of dollars.
 
-Our platform solves this problem in two ways, which is also how we make money:
+This fictional sample domain models two distinct billing streams:
 1. **Software Subscription (Standard Plan):** Companies and law firms pay a flat monthly fee ($500/month) to use our software to track all their patents, trademarks, and upcoming deadlines in one place.
 2. **Renewal Payment Service:** Instead of the customer figuring out how to pay 50 different government offices around the world, they click **"Pay"** in our software. We pay the government office on their behalf, verify the receipt, and charge them a **service fee** on top of the government’s official fee.
 

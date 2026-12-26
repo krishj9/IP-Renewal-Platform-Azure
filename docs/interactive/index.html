@@ -464,26 +464,10 @@
       height: auto;
     }
 
-    @keyframes dashFlow {
-      to {
-        stroke-dashoffset: -28;
-      }
-    }
-
-    @keyframes nodePulse {
-      0%, 100% {
-        filter: drop-shadow(0 0 4px var(--accent));
-      }
-      50% {
-        filter: drop-shadow(0 0 14px var(--accent));
-      }
-    }
-
     .flow-edge {
       stroke: var(--border-strong);
       stroke-width: 2.2;
       fill: none;
-      transition: stroke 0.25s, stroke-width 0.25s;
     }
 
     .flow-edge.done {
@@ -494,27 +478,21 @@
     .flow-edge.active {
       stroke: var(--accent);
       stroke-width: 3.2;
-      stroke-dasharray: 8 6;
-      animation: dashFlow 0.75s linear infinite;
     }
 
     .flow-edge.error-edge {
       stroke: var(--rose);
       stroke-width: 3.2;
-      stroke-dasharray: 8 6;
-      animation: dashFlow 0.75s linear infinite;
     }
 
     .flow-node {
       cursor: pointer;
-      transition: transform 0.18s ease;
     }
 
     .flow-node rect {
       fill: var(--card);
       stroke: var(--border-strong);
       stroke-width: 1.8;
-      transition: fill 0.22s, stroke 0.22s, stroke-width 0.22s;
     }
 
     .flow-node.visited rect {
@@ -525,10 +503,6 @@
       stroke: var(--accent);
       stroke-width: 3;
       fill: var(--card-hover);
-    }
-
-    .flow-node.current {
-      animation: nodePulse 1.6s ease-in-out infinite;
     }
 
     .flow-node.exception-state rect {
@@ -788,13 +762,6 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 1rem 1.1rem;
-      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
-    }
-
-    .parity-card.morphing {
-      transform: translateY(-3px) scale(1.01);
-      border-color: var(--accent);
-      box-shadow: 0 8px 22px var(--accent-glow);
     }
 
     .parity-concern {
@@ -907,7 +874,7 @@
         <div class="nav-group-label">Interactive Simulators</div>
         <ul class="nav-list">
           <li><a class="nav-link active" href="#overview"><span class="nav-dot"></span>Executive Overview</a></li>
-          <li><a class="nav-link" href="#request-flow"><span class="nav-dot"></span>1. Animated E2E Request Flow</a></li>
+          <li><a class="nav-link" href="#request-flow"><span class="nav-dot"></span>1. E2E Request Flow</a></li>
           <li><a class="nav-link" href="#state-machine"><span class="nav-dot"></span>2. Payment State Machine</a></li>
           <li><a class="nav-link" href="#clean-arch"><span class="nav-dot"></span>3. Clean Architecture &amp; DDD</a></li>
           <li><a class="nav-link" href="#cloud-parity"><span class="nav-dot"></span>4. Local vs. Azure / AKS</a></li>
@@ -932,12 +899,12 @@
     <main class="main-content">
       <!-- OVERVIEW -->
       <section class="hero doc-section" id="overview" data-keywords="overview brd sad modular monolith net 11 angular 22 postgresql masstransit rabbitmq azure aks subscription pass-through">
-        <div class="hero-eyebrow">Enterprise LegalTech MVP &middot; BR-01 through BR-09</div>
+        <div class="hero-eyebrow">Reference Architecture Prototype &middot; BR-01 through BR-09</div>
         <h1>IP &amp; Trademark Management Platform — Interactive Architecture Portal</h1>
         <p>
-          Multi-tenant Modular Monolith unifying deterministic patent &amp; trademark docketing, SHA-256 Grant &amp; Receipt PDF storage,
-          Finance-gated global renewal execution across 3 simulated Patent &amp; Trademark Offices (REST API, Bulk SFTP CSV, Local Foreign Agent),
-          3-way receipt reconciliation, and separated client invoicing.
+          Non-commercial reference Modular Monolith demonstrating deterministic patent &amp; trademark docketing, SHA-256 Grant &amp; Receipt PDF storage,
+          Finance-gated renewal workflows across 3 <strong>simulated</strong> Patent &amp; Trademark Offices (REST API, Bulk SFTP CSV, Local Foreign Agent),
+          3-way receipt reconciliation, and separated pass-through vs. service fee invoicing.
         </p>
         <div class="kpi-grid">
           <div class="kpi-card"><div class="kpi-val">4</div><div class="kpi-lbl">Bounded Contexts &amp; Schemas</div></div>
@@ -949,18 +916,17 @@
         </div>
       </section>
 
-      <!-- 1. ANIMATED END-TO-END REQUEST FLOW -->
-      <section class="doc-section" id="request-flow" data-keywords="request flow animation angular 22 tenantContextInterceptor RequestContextMiddleware ApproveRenewalCommand RenewalOrder OutboxRelayWorker MassTransit MockApiPtoAdapter AzureBlobStorageService RenewalInvoice">
+      <!-- 1. END-TO-END REQUEST FLOW -->
+      <section class="doc-section" id="request-flow" data-keywords="request flow angular 22 tenantContextInterceptor RequestContextMiddleware ApproveRenewalCommand RenewalOrder OutboxRelayWorker MassTransit MockApiPtoAdapter AzureBlobStorageService RenewalInvoice">
         <div class="section-head">
           <div>
             <div class="section-tag">Interactive Diagram 01</div>
-            <h2>Animated End-to-End Request Flow</h2>
-            <p>Trace a Finance-approved renewal from Angular 22 through MediatR, PostgreSQL Transactional Outbox, MassTransit, Mock PTO execution, Blob Storage Receipt PDF, and Docket Rollover. Click any node or use Play / Step controls.</p>
+            <h2>End-to-End Request Flow</h2>
+            <p>Trace a Finance-approved renewal from Angular 22 through MediatR, PostgreSQL Transactional Outbox, MassTransit, Mock PTO execution, Blob Storage Receipt PDF, and Docket Rollover. Click any node or use Step controls.</p>
           </div>
           <div class="controls-bar">
-            <button type="button" class="btn primary" id="flowPlayBtn">&#9654; Play</button>
             <button type="button" class="btn" id="flowPrevBtn">&larr; Prev</button>
-            <button type="button" class="btn" id="flowNextBtn">Next &rarr;</button>
+            <button type="button" class="btn primary" id="flowNextBtn">Next &rarr;</button>
             <button type="button" class="btn" id="flowResetBtn">Reset</button>
           </div>
         </div>
@@ -1517,10 +1483,8 @@
       ];
 
       var currentFlowIdx = 0;
-      var flowTimer = null;
       var flowNodes = Array.prototype.slice.call(document.querySelectorAll('[data-flow-step]'));
       var flowPacket = document.getElementById('flowPacket');
-      var flowPlayBtn = document.getElementById('flowPlayBtn');
 
       function renderFlowStep(idx) {
         currentFlowIdx = idx;
@@ -1553,44 +1517,20 @@
         document.getElementById('flowStepCode').textContent = s.code;
       }
 
-      function stopFlowPlay() {
-        if (flowTimer) {
-          clearInterval(flowTimer);
-          flowTimer = null;
-        }
-        flowPlayBtn.innerHTML = '&#9654; Play';
-      }
-
-      flowPlayBtn.addEventListener('click', function () {
-        if (flowTimer) {
-          stopFlowPlay();
-          return;
-        }
-        flowPlayBtn.innerHTML = '&#10074;&#10074; Pause';
-        flowTimer = setInterval(function () {
-          var next = (currentFlowIdx + 1) % flowSteps.length;
-          renderFlowStep(next);
-        }, 2100);
-      });
-
       document.getElementById('flowPrevBtn').addEventListener('click', function () {
-        stopFlowPlay();
         renderFlowStep((currentFlowIdx - 1 + flowSteps.length) % flowSteps.length);
       });
 
       document.getElementById('flowNextBtn').addEventListener('click', function () {
-        stopFlowPlay();
         renderFlowStep((currentFlowIdx + 1) % flowSteps.length);
       });
 
       document.getElementById('flowResetBtn').addEventListener('click', function () {
-        stopFlowPlay();
         renderFlowStep(0);
       });
 
       flowNodes.forEach(function (node) {
         node.addEventListener('click', function () {
-          stopFlowPlay();
           renderFlowStep(Number(node.getAttribute('data-flow-step')));
         });
       });
@@ -1693,14 +1633,8 @@
         'APPROVED-DISPATCHED', 'DISPATCHED-AWAITING_CONFIRMATION', 'AWAITING_CONFIRMATION-CONFIRMED_PAID',
         'DISPATCHED-EXCEPTION', 'AWAITING_CONFIRMATION-EXCEPTION', 'EXCEPTION-APPROVED', 'EXCEPTION-CONFIRMED_PAID'
       ];
-      var smAnimTimer = null;
 
       function runSmScenario(key) {
-        if (smAnimTimer) {
-          clearInterval(smAnimTimer);
-          smAnimTimer = null;
-        }
-
         var sc = smScenarios[key];
         allSmStates.forEach(function (st) {
           var el = document.getElementById('smnode-' + st);
@@ -1719,50 +1653,22 @@
           return '<span class="' + cls + '">' + c + '</span>';
         }).join('');
 
-        var step = 0;
-        var logEl = document.getElementById('smTransitionLog');
-        logEl.textContent = '';
+        sc.states.forEach(function (stName, idx) {
+          var nodeEl = document.getElementById('smnode-' + stName);
+          nodeEl.classList.add('visited');
+          if (idx === sc.states.length - 1) nodeEl.classList.add('current');
+          if (stName === 'EXCEPTION') nodeEl.classList.add('exception-state');
+          if (stName === 'AWAITING_CONFIRMATION' && sc.endStyle === 'awaiting') nodeEl.classList.add('awaiting-state');
+        });
 
-        function tick() {
-          if (step < sc.states.length) {
-            allSmStates.forEach(function (st) {
-              document.getElementById('smnode-' + st).classList.remove('current');
-            });
-            var stName = sc.states[step];
-            var nodeEl = document.getElementById('smnode-' + stName);
-            nodeEl.classList.add('visited', 'current');
-            if (stName === 'EXCEPTION') nodeEl.classList.add('exception-state');
-            if (stName === 'AWAITING_CONFIRMATION' && sc.endStyle === 'awaiting') nodeEl.classList.add('awaiting-state');
-
-            if (step > 0) {
-              var prev = sc.states[step - 1];
-              var directEdge = document.getElementById('smedge-' + prev + '-' + stName);
-              if (directEdge) {
-                directEdge.classList.add(stName === 'EXCEPTION' ? 'error-edge' : 'active');
-              }
-            }
+        sc.edges.forEach(function (eId) {
+          var edge = document.getElementById('smedge-' + eId);
+          if (edge) {
+            edge.classList.add(eId.indexOf('EXCEPTION') !== -1 && sc.endStyle === 'exception' ? 'error-edge' : 'done');
           }
+        });
 
-          if (step < sc.log.length) {
-            logEl.textContent += (step === 0 ? '' : '\n') + sc.log[step];
-          }
-
-          step++;
-          if (step >= Math.max(sc.states.length, sc.log.length)) {
-            clearInterval(smAnimTimer);
-            smAnimTimer = null;
-            sc.edges.forEach(function (eId) {
-              var edge = document.getElementById('smedge-' + eId);
-              if (edge) {
-                edge.classList.remove('active');
-                edge.classList.add(eId.indexOf('EXCEPTION') !== -1 && sc.endStyle === 'exception' ? 'error-edge' : 'done');
-              }
-            });
-          }
-        }
-
-        tick();
-        smAnimTimer = setInterval(tick, 520);
+        document.getElementById('smTransitionLog').textContent = sc.log.join('\n');
       }
 
       Array.prototype.slice.call(document.querySelectorAll('#smScenarioBar [data-sm]')).forEach(function (btn) {
@@ -1968,7 +1874,7 @@
           var cfg = isAks ? item.aksConfig : item.localConfig;
           var chipCls = isAks ? 'chip' : 'chip sql';
           return (
-            '<div class="parity-card morphing">' +
+            '<div class="parity-card">' +
               '<div class="parity-concern">' + item.concern + '</div>' +
               '<div class="parity-service">' + title + '</div>' +
               '<p class="parity-detail">' + detail + '</p>' +
@@ -1976,12 +1882,6 @@
             '</div>'
           );
         }).join('');
-
-        setTimeout(function () {
-          Array.prototype.slice.call(parityGrid.querySelectorAll('.parity-card')).forEach(function (c) {
-            c.classList.remove('morphing');
-          });
-        }, 280);
       }
 
       envLocalBtn.addEventListener('click', function () { renderParity('local'); });
