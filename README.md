@@ -6,8 +6,11 @@
 ![MassTransit](https://img.shields.io/badge/Messaging-MassTransit_(RabbitMQ_%7C_Azure_Service_Bus)-00A4EF?style=flat-square)
 ![Azure AKS](https://img.shields.io/badge/Cloud-Azure_AKS_%2B_Terraform_%2B_Helm_%2B_KEDA-0078D4?style=flat-square&logo=microsoftazure)
 ![Tests](https://img.shields.io/badge/Tests-92_Passing_(Unit_%2B_NetArchTest_%2B_Testcontainers)-10B981?style=flat-square)
+[![Live Architecture Portal](https://img.shields.io/badge/Live_Portal-Launch_Interactive_Simulator_%E2%86%92-38BDF8?style=flat-square)](https://raw.githack.com/krishj9/IP-Renewal-Platform-Azure/main/docs/interactive/index.html)
 
 > **Forget toy Todo apps.** Clone a production-grade, multi-tenant **LegalTech + FinTech Modular Monolith** where missing a deadline costs a patent and double-retrying a timeout loses thousands of dollars—built end-to-end with **.NET 11**, **Clean Architecture**, **Domain-Driven Design (DDD)**, **Angular 22 Signal Forms**, **Transactional Outbox**, and **1:1 Local Docker Compose ↔ Private-Link Azure/AKS** parity.
+
+[![Animated End-to-End Renewal Execution Pipeline — Click to Launch Live Interactive Portal](docs/assets/architecture-flow-animated.svg)](https://raw.githack.com/krishj9/IP-Renewal-Platform-Azure/main/docs/interactive/index.html)
 
 ---
 
@@ -17,7 +20,7 @@
 - **Bleeding-Edge .NET 11 & Angular 22 Done Right** — Pure zero-dependency Domain layer, integer minor-unit `Money` Value Objects (zero `float`/`double` allowed anywhere), MediatR CQRS-lite, EF Core 11 fail-closed tenant query filters, and Angular 22 Standalone Components with `@angular/forms/signals`.
 - **Built-In Chaos Simulator for 3 Global Patent Offices** — Flip failure switches live in the UI (`TIMEOUT`, `HTTP_500`, `INSUFFICIENT_FUNDS`, `PARTIAL_FAIL`, `FEE_VARIANCE`) across **Instant REST**, **USPTO-style Bulk CSV over SFTP**, and **Foreign Local Agent** channels—then triage exceptions in an SLA-ranked Operations Queue.
 - **Zero-Cloud-Account Local Spin-Up → Production AKS Blueprint** — Runs 100% locally via Docker Compose (`PostgreSQL 16`, `RabbitMQ`, `Azurite`, `atmoz/sftp`) and deploys to **Azure / AKS** via Terraform, Helm, Workload Identity (zero static secrets), Private Link, and KEDA queue-depth autoscaling.
-- **Interactive Offline Architecture Portal Included** — Open [`docs/interactive/index.html`](docs/interactive/index.html) directly in any browser for animated SVG request tracing, an interactive state-machine simulator, and a live Local ↔ Azure/AKS architecture toggle.
+- **Interactive Architecture Portal (Renders Live in Your Browser)** — [Launch the live interactive simulator](https://raw.githack.com/krishj9/IP-Renewal-Platform-Azure/main/docs/interactive/index.html) (or open `docs/interactive/index.html` locally offline) for step-by-step animated SVG request tracing, an interactive state-machine simulator, and a live Local ↔ Azure/AKS architecture toggle.
 - **Agentic Engineering Blueprint (`.agents/`)** — Includes a complete 5-stage delivery loop (`01-planner` → `02-builder` → `03-reviewer` → `04-qa` → `05-deployer`) and 30 `NetArchTest` fitness tests that prevent architectural drift automatically.
 
 ---
@@ -171,13 +174,14 @@ Four strictly isolated Bounded Contexts share zero cross-module code references 
 
 ## Interactive Portal & Deep-Dive Documentation
 
-Start with the visual portal—no server required, just open the HTML file in any browser:
+GitHub's code viewer displays raw HTML source for `.html` files in a repo, so use the **live rendered links** below (or `open docs/interactive/index.html` locally after cloning):
 
-- **[Interactive Animated Architecture Portal (`docs/interactive/index.html`)](docs/interactive/index.html)**
+- **[Launch Live Interactive Architecture Portal](https://raw.githack.com/krishj9/IP-Renewal-Platform-Azure/main/docs/interactive/index.html)** *(also auto-published to [GitHub Pages](https://krishj9.github.io/IP-Renewal-Platform-Azure/interactive/) via [`.github/workflows/pages.yml`](.github/workflows/pages.yml) once **Settings → Pages → Source: GitHub Actions** is enabled)*
   - **9-Step Animated Request Flow** (`Play` / `Pause` / `Step`) highlighting exact C# files and SQL tables
   - **Payment State Machine Simulator** (`Happy Path`, `API Timeout`, `Bulk Partial Fail`, `Agent Fee Variance`, `Let Lapse`)
   - **Interactive Clean Architecture Rings & Bounded Context Explorer**
   - **Live Local Docker Compose ↔ Azure / AKS Parity Switch** & instant `/` search filter
+- **[Launch Live Developer Onboarding Slide Deck](https://raw.githack.com/krishj9/IP-Renewal-Platform-Azure/main/docs/ip-platform-onboarding-presentation.html)** *(rendered HTML presentation)*
 - **Engineering Guides (`docs/guides/`)**
   1. **[01 — Developer Quickstart Guide](docs/guides/01-developer-quickstart.md)** — Local Docker setup, EF Core 11 migrations, dev role-switcher tour, and test commands.
   2. **[02 — API & Domain Cookbook (`BR-01`–`BR-09`)](docs/guides/02-api-and-domain-cookbook.md)** — Copy-paste `curl` recipes, sample JSON responses, fee table, and Mock PTO chaos modes.

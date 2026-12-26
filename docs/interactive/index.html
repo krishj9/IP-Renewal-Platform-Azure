@@ -30,7 +30,8 @@
       --shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
     }
 
-    [data-theme="light"] {
+    [data-theme="light"],
+    body[data-theme="light"] {
       --bg: #f1f5f9;
       --bg-elev: #ffffff;
       --card: #ffffff;
@@ -1373,8 +1374,10 @@
       var mobileMenuBtn = document.getElementById('mobileMenuBtn');
 
       function toggleTheme() {
-        var next = htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        var current = htmlEl.getAttribute('data-theme') || document.body.getAttribute('data-theme') || 'dark';
+        var next = current === 'dark' ? 'light' : 'dark';
         htmlEl.setAttribute('data-theme', next);
+        document.body.setAttribute('data-theme', next);
         themeBtn.textContent = next === 'dark' ? 'Light Mode' : 'Dark Mode';
       }
 
