@@ -24,471 +24,379 @@ import { TenancyApiService } from '../../core/services/tenancy-api.service';
   standalone: true,
   imports: [FormField, MoneyPipe],
   template: `
-    <div class="page">
-      <header class="page-header">
+    <section class="hero">
+      <div class="hero-inner">
         <div>
-          <p class="eyebrow">BR-01 &middot; BR-08 &middot; Tenancy &amp; Billing</p>
-          <h1>Tenant Onboarding &amp; Software Invoices</h1>
-          <p class="subtitle">
-            Onboard a legal entity onto the Standard Plan and inspect its isolated software subscription invoices.
+          <p class="hero-eyebrow">BR-01 &middot; BR-08 &middot; Tenancy &amp; Billing</p>
+          <h1 class="hero-title">Tenant Onboarding &amp; Software Invoices</h1>
+          <p class="hero-subtitle">
+            Provision an isolated multi-tenant legal entity onto the Standard Plan and inspect its separated software subscription invoices.
           </p>
         </div>
 
-        <aside class="plan-card" aria-label="Standard Plan summary">
-          <span class="plan-badge">STANDARD PLAN</span>
-          <div class="plan-price">
-            {{ standardPlanMinorUnits | money : 'USD' }}<span>/month</span>
+        <div class="hero-actions">
+          <div class="hero-plan-chip" aria-label="Standard Plan summary">
+            <span class="hero-plan-tag">STANDARD PLAN</span>
+            <strong>{{ standardPlanMinorUnits | money : 'USD' }}<span>/mo</span></strong>
           </div>
-          <ul>
-            <li>Flat monthly software subscription</li>
-            <li>Separate from renewal pass-through fees</li>
-            <li>Immutable audit log on activation</li>
-          </ul>
-        </aside>
-      </header>
+          <button
+            type="button"
+            class="btn btn-hero-ghost"
+            (click)="loadInvoices()"
+            [disabled]="invoicesBusy() || !session.tenantId()"
+          >
+            {{ invoicesBusy() ? 'Refreshing...' : 'Refresh Invoices' }}
+          </button>
+        </div>
+      </div>
+    </section>
 
-      <div class="grid">
+    <div class="page-container">
+      <div class="kpi-grid">
+        <div class="kpi-card gold">
+          <span class="kpi-label">Standard Plan</span>
+          <strong class="kpi-value">{{ standardPlanMinorUnits | money : 'USD' }}</strong>
+          <span class="kpi-note">Flat monthly software fee</span>
+        </div>
+        <div class="kpi-card navy">
+          <span class="kpi-label">Active Role</span>
+          <strong class="kpi-value kpi-sm">{{ session.role() }}</strong>
+          <span class="kpi-note">{{ isSystemRole() ? 'Ready to onboard tenants' : 'Switch to SYSTEM to onboard' }}</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Active Tenant</span>
+          <strong class="kpi-value kpi-sm mono">{{ shortTenantId() }}</strong>
+          <span class="kpi-note">Scoped via X-Tenant-Id</span>
+        </div>
+        <div class="kpi-card green">
+          <span class="kpi-label">Software Invoices</span>
+          <strong class="kpi-value">{{ invoices().length }}</strong>
+          <span class="kpi-note">Separated from renewal pass-throughs</span>
+        </div>
+      </div>
+
+      <div class="two-col">
         <section class="card" aria-labelledby="onboarding-heading">
           <div class="card-header">
-            <h2 id="onboarding-heading">Onboard New Tenant</h2>
-            <span class="role-chip" [class.ok]="isSystemRole()">
+            <div>
+              <h2 id="onboarding-heading" class="card-title">Onboard New Tenant</h2>
+              <p class="card-subtitle">Creates a dedicated Tenant UUID, activates billing, and logs an immutable audit entry.</p>
+            </div>
+            <span class="pill" [class.ok]="isSystemRole()">
               Requires: SYSTEM
             </span>
           </div>
 
-          @if (!isSystemRole()) {
-            <div class="notice warn">
-              Current role is <strong>{{ session.role() }}</strong>. Switch to <strong>SYSTEM</strong> in the dev bar above to submit <code>POST /api/v1/tenants</code>.
-            </div>
-          }
+          <div class="card-body">
+            @if (!isSystemRole()) {
+              <div class="alert alert-warn" style="margin-bottom: 16px;">
+                <span>
+                  Current role is <strong>{{ session.role() }}</strong>. Switch to <strong>SYSTEM</strong> in the header above to submit <code>POST /api/v1/tenants</code>.
+                </span>
+              </div>
+            }
 
-          <form (submit)="onSubmit($event)" novalidate class="form-grid">
-            <label class="form-field span-2">
-              <span>Legal Entity Name</span>
-              <input type="text" [formField]="onboardingForm.legalName" placeholder="Acme Robotics Inc." />
-              @if (onboardingForm.legalName().touched() && onboardingForm.legalName().invalid()) {
-                <small class="error">Legal entity name is required.</small>
-              }
-            </label>
+            <form (submit)="onSubmit($event)" novalidate class="form-grid">
+              <label class="field span-2">
+                <span>Legal Entity Name</span>
+                <input type="text" [formField]="onboardingForm.legalName" placeholder="Acme Robotics Inc." />
+                @if (onboardingForm.legalName().touched() && onboardingForm.legalName().invalid()) {
+                  <small class="field-error">Legal entity name is required.</small>
+                }
+              </label>
 
-            <label class="form-field">
-              <span>Company Admin Name</span>
-              <input type="text" [formField]="onboardingForm.adminFullName" placeholder="Ada Lovelace" />
-              @if (onboardingForm.adminFullName().touched() && onboardingForm.adminFullName().invalid()) {
-                <small class="error">Admin name is required.</small>
-              }
-            </label>
+              <label class="field">
+                <span>Company Admin Name</span>
+                <input type="text" [formField]="onboardingForm.adminFullName" placeholder="Ada Lovelace" />
+                @if (onboardingForm.adminFullName().touched() && onboardingForm.adminFullName().invalid()) {
+                  <small class="field-error">Admin name is required.</small>
+                }
+              </label>
 
-            <label class="form-field">
-              <span>Billing Email</span>
-              <input type="email" [formField]="onboardingForm.billingEmail" placeholder="billing@acmerobotics.com" />
-              @if (onboardingForm.billingEmail().touched() && onboardingForm.billingEmail().invalid()) {
-                <small class="error">Enter a valid billing email.</small>
-              }
-            </label>
+              <label class="field">
+                <span>Billing Email</span>
+                <input type="email" [formField]="onboardingForm.billingEmail" placeholder="billing@acmerobotics.com" />
+                @if (onboardingForm.billingEmail().touched() && onboardingForm.billingEmail().invalid()) {
+                  <small class="field-error">Enter a valid billing email.</small>
+                }
+              </label>
 
-            <label class="form-field">
-              <span>Country Code (ISO-2)</span>
-              <input type="text" [formField]="onboardingForm.countryCode" placeholder="US" />
-              @if (onboardingForm.countryCode().touched() && onboardingForm.countryCode().invalid()) {
-                <small class="error">Enter a 2-letter ISO code (e.g., US, DE).</small>
-              }
-            </label>
+              <label class="field">
+                <span>Country Code (ISO-2)</span>
+                <input type="text" [formField]="onboardingForm.countryCode" placeholder="US" />
+                @if (onboardingForm.countryCode().touched() && onboardingForm.countryCode().invalid()) {
+                  <small class="field-error">Enter a 2-letter ISO code (e.g., US, DE).</small>
+                }
+              </label>
 
-            <label class="form-field">
-              <span>Payment Method Brand (Mock)</span>
-              <select [formField]="onboardingForm.paymentMethodBrand">
-                <option value="VISA">VISA</option>
-                <option value="MASTERCARD">MASTERCARD</option>
-                <option value="ACH_MOCK">ACH_MOCK</option>
-              </select>
-            </label>
+              <label class="field">
+                <span>Payment Method Brand (Mock)</span>
+                <select [formField]="onboardingForm.paymentMethodBrand">
+                  <option value="VISA">VISA</option>
+                  <option value="MASTERCARD">MASTERCARD</option>
+                  <option value="ACH_MOCK">ACH_MOCK</option>
+                </select>
+              </label>
 
-            <label class="form-field">
-              <span>Card / Account Last 4</span>
-              <input type="text" [formField]="onboardingForm.paymentMethodLast4" placeholder="4242" />
-              @if (onboardingForm.paymentMethodLast4().touched() && onboardingForm.paymentMethodLast4().invalid()) {
-                <small class="error">Must be exactly 4 digits.</small>
-              }
-            </label>
+              <label class="field">
+                <span>Card / Account Last 4</span>
+                <input type="text" [formField]="onboardingForm.paymentMethodLast4" placeholder="4242" />
+                @if (onboardingForm.paymentMethodLast4().touched() && onboardingForm.paymentMethodLast4().invalid()) {
+                  <small class="field-error">Must be exactly 4 digits.</small>
+                }
+              </label>
 
-            <label class="form-field">
-              <span>Mock Payment Token</span>
-              <input type="text" [formField]="onboardingForm.paymentMethodToken" placeholder="tok_mock_sandbox_001" />
-              @if (onboardingForm.paymentMethodToken().touched() && onboardingForm.paymentMethodToken().invalid()) {
-                <small class="error">Token is required.</small>
-              }
-            </label>
+              <label class="field">
+                <span>Mock Payment Token</span>
+                <input type="text" [formField]="onboardingForm.paymentMethodToken" placeholder="tok_mock_sandbox_001" />
+                @if (onboardingForm.paymentMethodToken().touched() && onboardingForm.paymentMethodToken().invalid()) {
+                  <small class="field-error">Token is required.</small>
+                }
+              </label>
 
-            <div class="actions span-2">
-              <button
-                type="submit"
-                class="btn-primary"
-                [disabled]="onboardingBusy() || !isSystemRole()"
-              >
-                {{ onboardingBusy() ? 'Onboarding...' : 'Activate Standard Plan & Issue Invoice' }}
-              </button>
-            </div>
-          </form>
+              <div class="span-2" style="margin-top: 6px;">
+                <button
+                  type="submit"
+                  class="btn btn-gold btn-block"
+                  [disabled]="onboardingBusy() || !isSystemRole()"
+                >
+                  {{ onboardingBusy() ? 'Onboarding...' : 'Activate Standard Plan & Issue Invoice' }}
+                </button>
+              </div>
+            </form>
 
-          @if (onboardingError()) {
-            <div class="notice error-box" role="alert">
-              {{ onboardingError() }}
-            </div>
-          }
+            @if (onboardingError()) {
+              <div class="alert alert-error" role="alert" style="margin-top: 16px;">
+                {{ onboardingError() }}
+              </div>
+            }
 
-          @if (lastResult(); as result) {
-            <div class="notice success-box" role="status">
-              <h3>Tenant Onboarded</h3>
-              <dl class="meta-grid">
-                <div>
-                  <dt>Tenant ID</dt>
-                  <dd class="mono">{{ result.tenantId }}</dd>
+            @if (lastResult(); as result) {
+              <div class="onboard-result" role="status">
+                <div class="result-head">
+                  <h3>Tenant Onboarded Successfully</h3>
+                  <span class="badge badge-ok">{{ result.subscriptionStatus }}</span>
                 </div>
-                <div>
-                  <dt>Subscription</dt>
-                  <dd>{{ result.planTier }} ({{ result.subscriptionStatus }})</dd>
-                </div>
-                <div>
-                  <dt>Monthly Fee</dt>
-                  <dd>{{ result.monthlyAmountMinorUnits | money : result.currency }}</dd>
-                </div>
-                <div>
-                  <dt>Billing Cycle</dt>
-                  <dd>{{ result.periodStart }} &rarr; {{ result.periodEnd }}</dd>
-                </div>
-              </dl>
-              <button
-                type="button"
-                class="btn-secondary"
-                (click)="viewTenantInvoices(result.tenantId)"
-              >
-                Switch to FINANCE_APPROVER &amp; Load Invoices
-              </button>
-            </div>
-          }
+                <dl class="meta-grid">
+                  <div class="meta-stat">
+                    <dt>Tenant ID</dt>
+                    <dd class="mono">{{ result.tenantId }}</dd>
+                  </div>
+                  <div class="meta-stat">
+                    <dt>Subscription</dt>
+                    <dd>{{ result.planTier }}</dd>
+                  </div>
+                  <div class="meta-stat">
+                    <dt>Monthly Fee</dt>
+                    <dd>{{ result.monthlyAmountMinorUnits | money : result.currency }}</dd>
+                  </div>
+                  <div class="meta-stat">
+                    <dt>Billing Cycle</dt>
+                    <dd>{{ result.periodStart }} &rarr; {{ result.periodEnd }}</dd>
+                  </div>
+                </dl>
+                <button
+                  type="button"
+                  class="btn btn-navy btn-sm"
+                  (click)="viewTenantInvoices(result.tenantId)"
+                >
+                  Switch to FINANCE_APPROVER &amp; Load Invoices
+                </button>
+              </div>
+            }
+          </div>
         </section>
 
         <section class="card" aria-labelledby="invoices-heading">
           <div class="card-header">
-            <h2 id="invoices-heading">Software Invoices</h2>
-            <span class="role-chip" [class.ok]="canViewInvoices()">
-              Requires: COMPANY_ADMIN / FINANCE_APPROVER
+            <div>
+              <h2 id="invoices-heading" class="card-title">Software Invoices</h2>
+              <p class="card-subtitle">Isolated SaaS subscription ledger (strictly separate from PTO fees).</p>
+            </div>
+            <span class="pill" [class.ok]="canViewInvoices()">
+              COMPANY_ADMIN / FINANCE_APPROVER
             </span>
           </div>
 
-          <div class="invoice-toolbar">
-            <div class="tenant-indicator">
-              Active Tenant:
-              <code class="mono">{{ session.tenantId() || 'none' }}</code>
+          <div class="card-body">
+            <div class="invoice-toolbar">
+              <span class="sub-text">
+                Active Tenant: <code class="mono">{{ session.tenantId() || 'none' }}</code>
+              </span>
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                (click)="loadInvoices()"
+                [disabled]="invoicesBusy() || !session.tenantId()"
+              >
+                {{ invoicesBusy() ? 'Loading...' : 'Refresh Invoices' }}
+              </button>
             </div>
-            <button
-              type="button"
-              class="btn-secondary"
-              (click)="loadInvoices()"
-              [disabled]="invoicesBusy() || !session.tenantId()"
-            >
-              {{ invoicesBusy() ? 'Loading...' : 'Refresh Invoices' }}
-            </button>
+
+            @if (invoicesError()) {
+              <div class="alert alert-error" role="alert" style="margin-bottom: 14px;">
+                {{ invoicesError() }}
+              </div>
+            }
+
+            @if (!invoicesBusy() && !invoicesError() && invoices().length === 0) {
+              <div class="empty-state">
+                <p>No invoices loaded yet.</p>
+                <small>Onboard a tenant and switch to <strong>FINANCE_APPROVER</strong> or <strong>COMPANY_ADMIN</strong> to view isolated software invoices.</small>
+              </div>
+            }
+
+            <div class="invoice-stack">
+              @for (invoice of invoices(); track invoice.invoiceId) {
+                <article class="invoice-item">
+                  <div class="invoice-top">
+                    <div class="btn-row">
+                      <span class="inv-number mono">{{ invoice.invoiceNumber }}</span>
+                      <span class="badge badge-teal">{{ invoice.invoiceType }}</span>
+                      <span class="status-badge" [attr.data-status]="invoice.status">{{ invoice.status }}</span>
+                    </div>
+                    <strong class="inv-total">
+                      {{ invoice.totalAmountMinorUnits | money : invoice.currency }}
+                    </strong>
+                  </div>
+
+                  <div class="sub-text" style="margin: 6px 0 12px;">
+                    Issued: {{ formatDate(invoice.issuedAtUtc) }} &middot; Due: {{ formatDate(invoice.dueAtUtc) }}
+                  </div>
+
+                  <div class="table-wrap">
+                    <table class="data-table">
+                      <thead>
+                        <tr>
+                          <th>Category</th>
+                          <th>Description</th>
+                          <th class="num">Qty</th>
+                          <th class="num">Amount</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (line of invoice.lineItems; track line.lineItemId) {
+                          <tr>
+                            <td><span class="badge badge-navy">{{ line.category }}</span></td>
+                            <td>{{ line.description }}</td>
+                            <td class="num">{{ line.quantity }}</td>
+                            <td class="num"><strong>{{ line.lineTotalMinorUnits | money : line.currency }}</strong></td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </article>
+              }
+            </div>
           </div>
-
-          @if (invoicesError()) {
-            <div class="notice error-box" role="alert">
-              {{ invoicesError() }}
-            </div>
-          }
-
-          @if (!invoicesBusy() && !invoicesError() && invoices().length === 0) {
-            <p class="empty-state">
-              No invoices loaded yet. Onboard a tenant and switch to <strong>FINANCE_APPROVER</strong> or <strong>COMPANY_ADMIN</strong> to view isolated software invoices.
-            </p>
-          }
-
-          @for (invoice of invoices(); track invoice.invoiceId) {
-            <article class="invoice-item">
-              <div class="invoice-top">
-                <div>
-                  <span class="inv-number mono">{{ invoice.invoiceNumber }}</span>
-                  <span class="inv-badge">{{ invoice.invoiceType }}</span>
-                  <span class="status-badge">{{ invoice.status }}</span>
-                </div>
-                <strong class="inv-total">
-                  {{ invoice.totalAmountMinorUnits | money : invoice.currency }}
-                </strong>
-              </div>
-
-              <div class="invoice-dates">
-                Issued: {{ formatDate(invoice.issuedAtUtc) }} &middot; Due: {{ formatDate(invoice.dueAtUtc) }}
-              </div>
-
-              <table class="line-items">
-                <thead>
-                  <tr>
-                    <th>Category</th>
-                    <th>Description</th>
-                    <th class="num">Qty</th>
-                    <th class="num">Amount</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (line of invoice.lineItems; track line.lineItemId) {
-                    <tr>
-                      <td><span class="cat-badge">{{ line.category }}</span></td>
-                      <td>{{ line.description }}</td>
-                      <td class="num">{{ line.quantity }}</td>
-                      <td class="num">{{ line.lineTotalMinorUnits | money : line.currency }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </article>
-          }
         </section>
       </div>
     </div>
   `,
   styles: `
-    .page {
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 2rem 1.25rem 3rem;
-    }
-
-    .page-header {
+    .hero-plan-chip {
       display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: stretch;
-      gap: 1.5rem;
-      margin-bottom: 1.75rem;
+      flex-direction: column;
+      align-items: flex-end;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: var(--radius-md);
+      padding: 8px 14px;
     }
 
-    .eyebrow {
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: #0284c7;
-      margin: 0 0 0.4rem;
-    }
-
-    h1 {
-      margin: 0;
-      font-size: 1.9rem;
-      color: #0f172a;
-    }
-
-    .subtitle {
-      margin: 0.5rem 0 0;
-      color: #475569;
-      max-width: 60ch;
-    }
-
-    .plan-card {
-      min-width: 260px;
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-      color: #f8fafc;
-      padding: 1.15rem 1.35rem;
-      border-radius: 12px;
-      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
-    }
-
-    .plan-badge {
-      font-size: 0.7rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      color: #38bdf8;
-    }
-
-    .plan-price {
-      font-size: 1.85rem;
+    .hero-plan-tag {
+      font-size: 10px;
       font-weight: 800;
-      margin: 0.35rem 0 0.65rem;
+      letter-spacing: 0.08em;
+      color: var(--bg-gold);
     }
 
-    .plan-price span {
-      font-size: 0.88rem;
-      font-weight: 400;
-      color: #cbd5e1;
-      margin-left: 0.2rem;
+    .hero-plan-chip strong {
+      font-size: 20px;
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.15;
     }
 
-    .plan-card ul {
-      margin: 0;
-      padding-left: 1.1rem;
-      font-size: 0.82rem;
-      color: #e2e8f0;
-      line-height: 1.5;
+    .hero-plan-chip strong span {
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0.85;
+      margin-left: 2px;
     }
 
-    .grid {
+    .kpi-sm {
+      font-size: 17px;
+      word-break: break-all;
+    }
+
+    .two-col {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
-      gap: 1.5rem;
-    }
-
-    .card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 1.35rem;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-    }
-
-    .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.75rem;
-      margin-bottom: 1rem;
-    }
-
-    h2 {
-      margin: 0;
-      font-size: 1.2rem;
-      color: #0f172a;
-    }
-
-    .role-chip {
-      font-size: 0.7rem;
-      font-weight: 700;
-      padding: 0.2rem 0.5rem;
-      border-radius: 999px;
-      background: #fef3c7;
-      color: #92400e;
-      white-space: nowrap;
-    }
-
-    .role-chip.ok {
-      background: #dcfce7;
-      color: #166534;
+      grid-template-columns: repeat(auto-fit, minmax(440px, 1fr));
+      gap: 22px;
+      align-items: start;
     }
 
     .form-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 0.9rem;
+      gap: 14px;
     }
 
     .span-2 {
       grid-column: span 2;
     }
 
-    .form-field {
+    .onboard-result {
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, #f0fdf4, #ebf5f8);
+      border: 1px solid #86efac;
+    }
+
+    .result-head {
       display: flex;
-      flex-direction: column;
-      gap: 0.3rem;
-      font-size: 0.84rem;
-      font-weight: 600;
-      color: #334155;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
     }
 
-    input,
-    select {
-      padding: 0.5rem 0.65rem;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      font-size: 0.9rem;
-      font-family: inherit;
-    }
-
-    input:focus,
-    select:focus {
-      outline: 2px solid #0284c7;
-      outline-offset: 1px;
-      border-color: #0284c7;
-    }
-
-    .error {
-      color: #b91c1c;
-      font-size: 0.75rem;
-      font-weight: 500;
-    }
-
-    .actions {
-      margin-top: 0.35rem;
-    }
-
-    .btn-primary,
-    .btn-secondary {
-      border: none;
-      border-radius: 6px;
-      padding: 0.6rem 1rem;
-      font-weight: 600;
-      cursor: pointer;
-      font-size: 0.88rem;
-    }
-
-    .btn-primary {
-      width: 100%;
-      background: #0284c7;
-      color: #ffffff;
-    }
-
-    .btn-primary:hover:not(:disabled) {
-      background: #0369a1;
-    }
-
-    .btn-secondary {
-      background: #0f172a;
-      color: #f8fafc;
-    }
-
-    .btn-primary:disabled,
-    .btn-secondary:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-
-    .notice {
-      margin-top: 1rem;
-      padding: 0.85rem 1rem;
-      border-radius: 8px;
-      font-size: 0.85rem;
-    }
-
-    .warn {
-      margin-top: 0;
-      margin-bottom: 1rem;
-      background: #fffbeb;
-      border: 1px solid #fcd34d;
-      color: #92400e;
-    }
-
-    .error-box {
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      color: #991b1b;
-    }
-
-    .success-box {
-      background: #f0fdf4;
-      border: 1px solid #bbf7d0;
-      color: #14532d;
-    }
-
-    .success-box h3 {
-      margin: 0 0 0.6rem;
-      font-size: 0.98rem;
+    .result-head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--bg-navy);
     }
 
     .meta-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 0.5rem 1rem;
-      margin: 0 0 0.85rem;
+      gap: 10px;
+      margin: 0 0 14px;
     }
 
-    .meta-grid dt {
-      font-size: 0.72rem;
+    .meta-stat {
+      background: #ffffff;
+      border: 1px solid var(--bg-border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+    }
+
+    .meta-stat dt {
+      font-size: 10.5px;
+      font-weight: 800;
       text-transform: uppercase;
-      color: #166534;
+      letter-spacing: 0.05em;
+      color: var(--bg-teal);
     }
 
-    .meta-grid dd {
-      margin: 0.1rem 0 0;
-      font-weight: 600;
-      font-size: 0.82rem;
+    .meta-stat dd {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--bg-navy);
       word-break: break-all;
     }
 
@@ -496,112 +404,50 @@ import { TenancyApiService } from '../../core/services/tenancy-api.service';
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 0.75rem;
-      margin-bottom: 1rem;
-      font-size: 0.82rem;
-      color: #475569;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
     }
 
-    .tenant-indicator {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .empty-state {
-      color: #64748b;
-      font-size: 0.88rem;
-      padding: 1.5rem 0;
-      text-align: center;
+    .invoice-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
 
     .invoice-item {
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 0.9rem;
-      margin-bottom: 0.85rem;
+      border: 1px solid var(--bg-border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      background: var(--bg-surface-warm);
     }
 
     .invoice-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 0.5rem;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
     .inv-number {
-      font-weight: 700;
-      font-size: 0.9rem;
-      margin-right: 0.5rem;
-    }
-
-    .inv-badge,
-    .status-badge,
-    .cat-badge {
-      font-size: 0.68rem;
-      font-weight: 700;
-      padding: 0.15rem 0.45rem;
-      border-radius: 4px;
-      margin-right: 0.35rem;
-    }
-
-    .inv-badge {
-      background: #e0f2fe;
-      color: #0369a1;
-    }
-
-    .status-badge {
-      background: #f1f5f9;
-      color: #334155;
-    }
-
-    .cat-badge {
-      background: #ede9fe;
-      color: #5b21b6;
+      font-weight: 800;
+      font-size: 13.5px;
+      color: var(--bg-navy);
     }
 
     .inv-total {
-      font-size: 1.1rem;
-      color: #0f172a;
-    }
-
-    .invoice-dates {
-      font-size: 0.76rem;
-      color: #64748b;
-      margin: 0.35rem 0 0.75rem;
-    }
-
-    .line-items {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.8rem;
-    }
-
-    .line-items th,
-    .line-items td {
-      text-align: left;
-      padding: 0.45rem 0.35rem;
-      border-top: 1px solid #f1f5f9;
-    }
-
-    .line-items th {
-      color: #64748b;
-      font-weight: 600;
+      font-size: 17px;
+      font-weight: 900;
+      color: var(--bg-navy);
     }
 
     .num {
-      text-align: right !important;
-    }
-
-    .mono {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      text-align: right;
     }
 
     @media (max-width: 720px) {
-      .grid {
-        grid-template-columns: 1fr;
-      }
-
+      .two-col,
       .form-grid {
         grid-template-columns: 1fr;
       }
@@ -622,6 +468,10 @@ export class OnboardingPageComponent {
   readonly canViewInvoices = computed(
     () => this.session.role() === 'COMPANY_ADMIN' || this.session.role() === 'FINANCE_APPROVER',
   );
+  readonly shortTenantId = computed(() => {
+    const id = this.session.tenantId();
+    return id ? `${id.slice(0, 8)}...` : 'Not set';
+  });
 
   readonly model = signal<OnboardTenantRequest>({
     legalName: '',

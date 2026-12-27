@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { environment } from '../../../environments/environment';
 import { USER_ROLES, UserRole } from '../models/auth.models';
 import { SessionContextService } from '../services/session-context.service';
@@ -8,12 +8,12 @@ import { SessionContextService } from '../services/session-context.service';
   standalone: true,
   template: `
     @if (showBanner) {
-      <div class="dev-banner" role="region" aria-label="Developer Role Switcher">
-        <span class="badge">DEV MODE</span>
-
-        <label class="field">
-          <span>Role</span>
+      <div class="header-account" role="region" aria-label="Developer Role Switcher">
+        <div class="persona-pill">
+          <span class="persona-avatar" aria-hidden="true">{{ roleInitials() }}</span>
+          <span class="dev-micro-tag">DEV MODE</span>
           <select
+            class="persona-select"
             [value]="session.role()"
             (change)="onRoleChange($event)"
             aria-label="Active X-Role header"
@@ -22,12 +22,13 @@ import { SessionContextService } from '../services/session-context.service';
               <option [value]="role">{{ role }}</option>
             }
           </select>
-        </label>
+        </div>
 
-        <label class="field">
-          <span>Actor ID</span>
+        <label class="ctx-pill" title="Active X-Actor-Id header">
+          <span class="ctx-kicker">Actor</span>
           <input
             type="text"
+            class="ctx-input actor"
             [value]="session.actorId()"
             (input)="onActorInput($event)"
             placeholder="actor-id"
@@ -35,10 +36,11 @@ import { SessionContextService } from '../services/session-context.service';
           />
         </label>
 
-        <label class="field field-wide">
-          <span>Tenant ID</span>
+        <label class="ctx-pill" title="Active X-Tenant-Id header">
+          <span class="ctx-kicker">Tenant</span>
           <input
             type="text"
+            class="ctx-input tenant mono"
             [value]="session.tenantId()"
             (input)="onTenantInput($event)"
             placeholder="Minted on onboarding (UUID)"
@@ -49,54 +51,115 @@ import { SessionContextService } from '../services/session-context.service';
     }
   `,
   styles: `
-    .dev-banner {
+    .header-account {
       display: flex;
+      align-items: center;
+      gap: 8px;
       flex-wrap: wrap;
+    }
+
+    .persona-pill {
+      display: inline-flex;
       align-items: center;
-      gap: 0.75rem 1.25rem;
-      padding: 0.6rem 1.25rem;
-      background: #0f172a;
-      color: #f8fafc;
-      font-size: 0.82rem;
-      border-bottom: 2px solid #38bdf8;
+      gap: 7px;
+      background: var(--bg-surface-warm);
+      border: 1.5px solid var(--bg-border-strong);
+      border-radius: var(--radius-pill);
+      padding: 4px 10px 4px 5px;
     }
 
-    .badge {
-      background: #0284c7;
-      color: #ffffff;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      padding: 0.2rem 0.5rem;
-      border-radius: 4px;
-      font-size: 0.7rem;
+    .persona-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--bg-navy);
+      color: var(--bg-gold);
+      font-size: 11px;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
     }
 
-    .field {
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
+    .dev-micro-tag {
+      background: var(--bg-gold-soft);
+      color: var(--warn);
+      border: 1px solid rgba(240, 189, 27, 0.65);
+      font-weight: 800;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
     }
 
-    .field span {
-      color: #94a3b8;
-      font-weight: 600;
-    }
-
-    select,
-    input {
-      background: #1e293b;
-      color: #f8fafc;
-      border: 1px solid #334155;
-      border-radius: 4px;
-      padding: 0.28rem 0.5rem;
-      font-size: 0.8rem;
+    .persona-select {
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      border: none;
+      background-color: transparent;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%231a475f' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 2px center;
+      background-size: 14px 14px;
+      color: var(--bg-navy);
       font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 2px 22px 2px 2px;
     }
 
-    .field-wide input {
-      width: 280px;
-      max-width: 60vw;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    .persona-select:focus {
+      outline: none;
+    }
+
+    .ctx-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-surface-warm);
+      border: 1.5px solid var(--bg-border-strong);
+      border-radius: var(--radius-pill);
+      padding: 5px 12px;
+      transition: border-color 0.15s ease;
+    }
+
+    .ctx-pill:focus-within {
+      border-color: var(--bg-teal);
+    }
+
+    .ctx-kicker {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--bg-teal);
+    }
+
+    .ctx-input {
+      border: none;
+      background: transparent;
+      color: var(--bg-navy);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 0;
+    }
+
+    .ctx-input:focus {
+      outline: none;
+    }
+
+    .ctx-input.actor {
+      width: 112px;
+    }
+
+    .ctx-input.tenant {
+      width: 215px;
+      max-width: 52vw;
+      font-size: 11.5px;
     }
   `,
 })
@@ -104,6 +167,22 @@ export class DevRoleSwitcherComponent {
   readonly session = inject(SessionContextService);
   readonly roles = USER_ROLES;
   readonly showBanner = environment.devMode;
+
+  readonly roleInitials = computed(() => {
+    const role = this.session.role();
+    switch (role) {
+      case 'SYSTEM':
+        return 'SY';
+      case 'COMPANY_ADMIN':
+        return 'CA';
+      case 'IP_MANAGER':
+        return 'IP';
+      case 'FINANCE_APPROVER':
+        return 'FA';
+      case 'PLATFORM_OPS':
+        return 'OP';
+    }
+  });
 
   onRoleChange(event: Event): void {
     const target = event.target as HTMLSelectElement;

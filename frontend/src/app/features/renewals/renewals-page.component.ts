@@ -33,150 +33,184 @@ interface RegisterInstrumentFormModel {
   standalone: true,
   imports: [MoneyPipe, FormField],
   template: `
-    <div class="page">
-      <header class="page-header">
+    <section class="hero">
+      <div class="hero-inner">
         <div>
-          <p class="eyebrow">BR-03 &middot; BR-04 &middot; BR-06 &middot; BR-08 &middot; Renewals &amp; Finance</p>
-          <h1>Renewal Quotes, Finance Approvals &amp; Invoices</h1>
-          <p class="subtitle">
-            Review itemized quotes, instruct Pay or Let Lapse (IP Manager), approve spending (Finance Approver), download verified PTO Receipt PDFs, and inspect separated Software vs. Renewal invoices.
+          <p class="hero-eyebrow">BR-03 &middot; BR-04 &middot; BR-06 &middot; BR-08 &middot; Renewals &amp; Finance</p>
+          <h1 class="hero-title">Renewal Quotes, Approvals &amp; Payments</h1>
+          <p class="hero-subtitle">
+            Review itemized quotes, instruct Pay or Let Lapse (IP Manager), approve spending (Finance Approver), manage payment methods, and inspect separated Software vs. Renewal invoices.
           </p>
         </div>
 
-        <button
-          type="button"
-          class="btn-secondary"
-          (click)="refreshAll()"
-          [disabled]="loading() || !hasTenant()"
-        >
-          {{ loading() ? 'Refreshing...' : 'Refresh' }}
-        </button>
-      </header>
+        <div class="hero-actions">
+          <button
+            type="button"
+            class="btn btn-hero-ghost"
+            (click)="refreshAll()"
+            [disabled]="loading() || !hasTenant()"
+          >
+            {{ loading() ? 'Refreshing...' : 'Refresh Workspace' }}
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div class="page-container">
+      <div class="kpi-grid">
+        <div class="kpi-card navy">
+          <span class="kpi-label">Renewal Quotes</span>
+          <strong class="kpi-value">{{ renewals().length }}</strong>
+          <span class="kpi-note">Itemized PTO + service fees</span>
+        </div>
+        <div class="kpi-card gold">
+          <span class="kpi-label">Awaiting Approval</span>
+          <strong class="kpi-value">{{ awaitingApprovalCount() }}</strong>
+          <span class="kpi-note">Instructed Pay by IP Manager</span>
+        </div>
+        <div class="kpi-card green">
+          <span class="kpi-label">Confirmed Paid</span>
+          <strong class="kpi-value">{{ confirmedPaidCount() }}</strong>
+          <span class="kpi-note">Verified with Receipt PDF</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Payment Methods</span>
+          <strong class="kpi-value">{{ instruments().length }}</strong>
+          <span class="kpi-note">{{ hasVerifiedInstrument() ? 'Ready to pay invoices' : 'Add or verify a method' }}</span>
+        </div>
+      </div>
 
       @if (!hasTenant()) {
-        <div class="notice warn">
-          No <strong>X-Tenant-Id</strong> is set. Onboard a tenant on <strong>Onboarding</strong> or paste a Tenant UUID into the dev bar above.
+        <div class="alert alert-warn">
+          <span>No <strong>X-Tenant-Id</strong> is set. Onboard a tenant on <strong>Onboarding</strong> or paste a Tenant UUID into the header above.</span>
         </div>
       }
 
       @if (errorMessage()) {
-        <div class="notice error-banner" role="alert">{{ errorMessage() }}</div>
+        <div class="alert alert-error" role="alert">{{ errorMessage() }}</div>
       }
 
       @if (successMessage()) {
-        <div class="notice ok-banner" role="status">{{ successMessage() }}</div>
+        <div class="alert alert-success" role="status">{{ successMessage() }}</div>
       }
 
       <section class="card" aria-labelledby="renewals-heading">
         <div class="card-header">
-          <h2 id="renewals-heading">Renewal Orders</h2>
-          <div class="role-pills">
+          <div>
+            <h2 id="renewals-heading" class="card-title">Renewal Orders</h2>
+            <p class="card-subtitle">Dual-control workflow: IP Manager instructs Pay, then Finance Approver releases spend.</p>
+          </div>
+          <div class="btn-row">
             <span class="pill" [class.ok]="isIpManager()">Pay/Lapse: IP_MANAGER</span>
             <span class="pill" [class.ok]="isFinanceApprover()">Approve: FINANCE_APPROVER</span>
           </div>
         </div>
 
-        @if (renewals().length === 0 && !loading()) {
-          <div class="empty-state">
-            <p>No renewal orders yet.</p>
-            <small>Verify a deadline on <strong>Portfolio &amp; Docketing</strong> to automatically generate an itemized quote.</small>
-          </div>
-        } @else {
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Window</th>
-                  <th>Channel</th>
-                  <th>Due Date</th>
-                  <th>PTO Fee</th>
-                  <th>Agent Fee</th>
-                  <th>Service Fee</th>
-                  <th>Total Quote</th>
-                  <th>Status</th>
-                  <th>Receipt / Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (order of renewals(); track order.id) {
+        <div class="card-body">
+          @if (renewals().length === 0 && !loading()) {
+            <div class="empty-state">
+              <p>No renewal orders yet.</p>
+              <small>Verify a deadline on <strong>Portfolio &amp; Docketing</strong> to automatically generate an itemized quote.</small>
+            </div>
+          } @else {
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
                   <tr>
-                    <td>
-                      <strong>{{ order.jurisdictionCode }} &middot; {{ order.windowLabel }}</strong>
-                      <div class="sub">{{ order.assetType }}</div>
-                    </td>
-                    <td><code>{{ order.channel }}</code></td>
-                    <td>{{ order.dueDate }}</td>
-                    <td>{{ order.quotedPtoFeeMinorUnits | money : order.currency }}</td>
-                    <td>{{ order.quotedAgentFeeMinorUnits | money : order.currency }}</td>
-                    <td>{{ order.quotedServiceFeeMinorUnits | money : order.currency }}</td>
-                    <td><strong>{{ order.quotedTotalMinorUnits | money : order.currency }}</strong></td>
-                    <td>
-                      <span class="status-badge" [attr.data-status]="order.status">
-                        {{ order.status }}
-                      </span>
-                      @if (order.cashReconciliationStatus && order.cashReconciliationStatus !== 'UNRECONCILED') {
-                        <div class="sub">3-Way: <strong>{{ order.cashReconciliationStatus }}</strong></div>
-                      }
-                      @if (order.lastExceptionReason) {
-                        <div class="exc-note">{{ order.lastExceptionReason }}</div>
-                      }
-                    </td>
-                    <td class="actions-cell">
-                      @if (order.status === 'ESTIMATED' && isIpManager()) {
-                        <button
-                          type="button"
-                          class="btn-pay"
-                          (click)="instruct(order.id, 'PAY')"
-                          [disabled]="busyOrderId() === order.id"
-                        >
-                          Pay
-                        </button>
-                        <button
-                          type="button"
-                          class="btn-lapse"
-                          (click)="instruct(order.id, 'LAPSE')"
-                          [disabled]="busyOrderId() === order.id"
-                        >
-                          Let Lapse
-                        </button>
-                      } @else if (order.status === 'INSTRUCTED_PAY' && isFinanceApprover()) {
-                        <button
-                          type="button"
-                          class="btn-approve"
-                          (click)="approve(order.id)"
-                          [disabled]="busyOrderId() === order.id"
-                        >
-                          Approve Payment
-                        </button>
-                      } @else if (order.status === 'CONFIRMED_PAID' && order.confirmedReceiptDocumentId) {
-                        <button
-                          type="button"
-                          class="btn-doc"
-                          (click)="downloadReceipt(order)"
-                        >
-                          Download Receipt PDF
-                        </button>
-                      } @else if (order.status === 'ESTIMATED') {
-                        <small class="muted">Switch to IP_MANAGER</small>
-                      } @else if (order.status === 'INSTRUCTED_PAY') {
-                        <small class="muted">Awaiting FINANCE_APPROVER</small>
-                      } @else {
-                        <small class="muted">Attempts: {{ order.attemptCount }}</small>
-                      }
-                    </td>
+                    <th>Window</th>
+                    <th>Channel</th>
+                    <th>Due Date</th>
+                    <th>PTO Fee</th>
+                    <th>Agent Fee</th>
+                    <th>Service Fee</th>
+                    <th>Total Quote</th>
+                    <th>Status</th>
+                    <th>Receipt / Actions</th>
                   </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        }
+                </thead>
+                <tbody>
+                  @for (order of renewals(); track order.id) {
+                    <tr>
+                      <td>
+                        <strong>{{ order.jurisdictionCode }} &middot; {{ order.windowLabel }}</strong>
+                        <div class="sub-text">{{ order.assetType }}</div>
+                      </td>
+                      <td><code>{{ order.channel }}</code></td>
+                      <td>{{ order.dueDate }}</td>
+                      <td>{{ order.quotedPtoFeeMinorUnits | money : order.currency }}</td>
+                      <td>{{ order.quotedAgentFeeMinorUnits | money : order.currency }}</td>
+                      <td>{{ order.quotedServiceFeeMinorUnits | money : order.currency }}</td>
+                      <td><strong>{{ order.quotedTotalMinorUnits | money : order.currency }}</strong></td>
+                      <td>
+                        <span class="status-badge" [attr.data-status]="order.status">
+                          {{ order.status }}
+                        </span>
+                        @if (order.cashReconciliationStatus && order.cashReconciliationStatus !== 'UNRECONCILED') {
+                          <div class="sub-text">3-Way: <strong>{{ order.cashReconciliationStatus }}</strong></div>
+                        }
+                        @if (order.lastExceptionReason) {
+                          <div class="exc-note">{{ order.lastExceptionReason }}</div>
+                        }
+                      </td>
+                      <td>
+                        <div class="btn-row">
+                          @if (order.status === 'ESTIMATED' && isIpManager()) {
+                            <button
+                              type="button"
+                              class="btn btn-primary btn-sm"
+                              (click)="instruct(order.id, 'PAY')"
+                              [disabled]="busyOrderId() === order.id"
+                            >
+                              Pay
+                            </button>
+                            <button
+                              type="button"
+                              class="btn btn-outline btn-sm"
+                              (click)="instruct(order.id, 'LAPSE')"
+                              [disabled]="busyOrderId() === order.id"
+                            >
+                              Let Lapse
+                            </button>
+                          } @else if (order.status === 'INSTRUCTED_PAY' && isFinanceApprover()) {
+                            <button
+                              type="button"
+                              class="btn btn-gold btn-sm"
+                              (click)="approve(order.id)"
+                              [disabled]="busyOrderId() === order.id"
+                            >
+                              Approve Payment
+                            </button>
+                          } @else if (order.status === 'CONFIRMED_PAID' && order.confirmedReceiptDocumentId) {
+                            <button
+                              type="button"
+                              class="btn btn-outline btn-sm"
+                              (click)="downloadReceipt(order)"
+                            >
+                              Download Receipt PDF
+                            </button>
+                          } @else if (order.status === 'ESTIMATED') {
+                            <small class="sub-text">Switch to IP_MANAGER</small>
+                          } @else if (order.status === 'INSTRUCTED_PAY') {
+                            <small class="sub-text">Awaiting FINANCE_APPROVER</small>
+                          } @else {
+                            <small class="sub-text">Attempts: {{ order.attemptCount }}</small>
+                          }
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
       </section>
 
       <section class="card" aria-labelledby="instruments-heading">
         <div class="card-header">
           <div>
-            <h2 id="instruments-heading">Payment Methods</h2>
-            <p class="section-subtitle">
+            <h2 id="instruments-heading" class="card-title">Payment Methods</h2>
+            <p class="card-subtitle">
               Add a company bank account (ACH) or credit card to pay invoices below.
               This demo uses safe mock tokens instead of real card or account numbers.
             </p>
@@ -190,267 +224,274 @@ interface RegisterInstrumentFormModel {
           </span>
         </div>
 
-        <ol class="steps-bar" aria-label="How payment methods work">
-          <li class="step" [class.done]="instruments().length > 0">
-            <span class="step-num">1</span>
-            <div>
-              <strong>Add a payment method</strong>
-              <small>Choose Bank Account or Credit Card on the right</small>
-            </div>
-          </li>
-          <li class="step" [class.done]="hasVerifiedInstrument()">
-            <span class="step-num">2</span>
-            <div>
-              <strong>Verify (if needed)</strong>
-              <small>Cards are instant; ACH can use test deposits (32&cent; &amp; 45&cent;)</small>
-            </div>
-          </li>
-          <li class="step" [class.done]="instructions().length > 0">
-            <span class="step-num">3</span>
-            <div>
-              <strong>Pay an invoice</strong>
-              <small>Use the Pay buttons in the Invoices section below</small>
-            </div>
-          </li>
-        </ol>
-
-        @if (!canManageInstruments()) {
-          <div class="notice warn" style="margin-bottom: 1rem;">
-            You are currently viewing as <strong>{{ session.role() }}</strong>. Switch to
-            <strong>COMPANY_ADMIN</strong> or <strong>FINANCE_APPROVER</strong> in the top bar to add, verify, or use payment methods.
-          </div>
-        }
-
-        <div class="rail-grid">
-          <div class="rail-col">
-            <h3 class="sub-heading">Saved Payment Methods</h3>
-            @if (instruments().length === 0) {
-              <div class="empty-state">
-                <p><strong>No payment methods added yet.</strong></p>
-                <small>Use the pre-filled form on the right to add a demo Bank Account or Credit Card in one click.</small>
+        <div class="card-body">
+          <ol class="steps-bar" aria-label="How payment methods work">
+            <li class="step" [class.done]="instruments().length > 0">
+              <span class="step-num">1</span>
+              <div>
+                <strong>Add a payment method</strong>
+                <small>Choose Bank Account or Credit Card on the right</small>
               </div>
-            } @else {
-              <div class="instrument-list">
-                @for (inst of instruments(); track inst.id) {
-                  <article class="instrument-card">
-                    <div class="instrument-top">
-                      <div>
-                        <span class="inv-type" [class.renewal]="inst.instrumentType === 'BANK_ACH'">
-                          {{ inst.instrumentType === 'BANK_ACH' ? 'Bank ACH' : 'Credit Card' }}
+            </li>
+            <li class="step" [class.done]="hasVerifiedInstrument()">
+              <span class="step-num">2</span>
+              <div>
+                <strong>Verify (if needed)</strong>
+                <small>Cards are instant; ACH can use test deposits (32&cent; &amp; 45&cent;)</small>
+              </div>
+            </li>
+            <li class="step" [class.done]="instructions().length > 0">
+              <span class="step-num">3</span>
+              <div>
+                <strong>Pay an invoice</strong>
+                <small>Use the Pay buttons in the Invoices section below</small>
+              </div>
+            </li>
+          </ol>
+
+          @if (!canManageInstruments()) {
+            <div class="alert alert-warn" style="margin-bottom: 18px;">
+              <span>
+                You are currently viewing as <strong>{{ session.role() }}</strong>. Switch to
+                <strong>COMPANY_ADMIN</strong> or <strong>FINANCE_APPROVER</strong> in the header above to add, verify, or use payment methods.
+              </span>
+            </div>
+          }
+
+          <div class="rail-grid">
+            <div class="rail-col">
+              <h3 class="sub-heading">Saved Payment Methods</h3>
+              @if (instruments().length === 0) {
+                <div class="empty-state">
+                  <p>No payment methods added yet.</p>
+                  <small>Use the pre-filled form on the right to add a demo Bank Account or Credit Card in one click.</small>
+                </div>
+              } @else {
+                <div class="instrument-list">
+                  @for (inst of instruments(); track inst.id) {
+                    <article class="instrument-card">
+                      <div class="instrument-top">
+                        <div class="btn-row">
+                          <span class="badge" [class.badge-navy]="inst.instrumentType === 'BANK_ACH'" [class.badge-teal]="inst.instrumentType === 'CARD'">
+                            {{ inst.instrumentType === 'BANK_ACH' ? 'Bank ACH' : 'Credit Card' }}
+                          </span>
+                          <strong>{{ inst.brandOrBank }} &bull;&bull;&bull;&bull; {{ inst.last4 }}</strong>
+                          @if (inst.routingLast4) {
+                            <small class="sub-text">&middot; Routing &bull;&bull;&bull;&bull;&bull;{{ inst.routingLast4 }}</small>
+                          }
+                          @if (inst.instrumentType === 'CARD' && inst.expMonth && inst.expYear) {
+                            <small class="sub-text">&middot; Exp {{ inst.expMonth }}/{{ inst.expYear }}</small>
+                          }
+                        </div>
+                        <span class="status-badge" [attr.data-status]="inst.verificationStatus">
+                          {{ inst.verificationStatus }}
                         </span>
-                        <strong>{{ inst.brandOrBank }} &bull;&bull;&bull;&bull; {{ inst.last4 }}</strong>
-                        @if (inst.routingLast4) {
-                          <small class="muted"> &middot; Routing &bull;&bull;&bull;&bull;&bull;{{ inst.routingLast4 }}</small>
-                        }
-                        @if (inst.instrumentType === 'CARD' && inst.expMonth && inst.expYear) {
-                          <small class="muted"> &middot; Exp {{ inst.expMonth }}/{{ inst.expYear }}</small>
+                      </div>
+                      <div class="sub-text">
+                        @if (inst.verificationStatus === 'VERIFIED') {
+                          Ready to use on invoices below.
+                        } @else if (inst.verificationStatus === 'MICRO_DEPOSITS_SENT') {
+                          Needs verification before you can pay with this account.
+                        } @else if (inst.statusReason) {
+                          {{ inst.statusReason }}
                         }
                       </div>
-                      <span class="status-badge" [attr.data-status]="inst.verificationStatus">
-                        {{ inst.verificationStatus }}
-                      </span>
-                    </div>
-                    <div class="sub">
-                      @if (inst.verificationStatus === 'VERIFIED') {
-                        Ready to use on invoices below.
-                      } @else if (inst.verificationStatus === 'MICRO_DEPOSITS_SENT') {
-                        Needs verification before you can pay with this account.
-                      } @else if (inst.statusReason) {
-                        {{ inst.statusReason }}
+                      <div class="sub-text">Demo token: <code>{{ inst.externalToken }}</code></div>
+                      @if (inst.verificationStatus === 'MICRO_DEPOSITS_SENT' && canManageInstruments()) {
+                        <div class="micro-bar">
+                          <span class="sub-text">Confirm the two test deposits (32&cent; &amp; 45&cent;, attempts {{ inst.failedVerifyAttempts }}/3):</span>
+                          <button
+                            type="button"
+                            class="btn btn-gold btn-sm"
+                            (click)="verifyMicroDeposits(inst.id, 32, 45)"
+                            [disabled]="busyInstrumentId() === inst.id"
+                          >
+                            Verify 32&cent; &amp; 45&cent;
+                          </button>
+                        </div>
                       }
+                    </article>
+                  }
+                </div>
+              }
+
+              <h3 class="sub-heading" style="margin-top: 20px;">Payment Activity</h3>
+              @if (instructions().length === 0) {
+                <div class="empty-state compact">
+                  <small>No payments initiated yet. Once you have a verified method, click <strong>Pay</strong> on any issued invoice below.</small>
+                </div>
+              } @else {
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Method</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Reference</th>
+                        <th>Next Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (pi of instructions(); track pi.id) {
+                        <tr>
+                          <td>
+                            <strong>{{ pi.rail === 'ACH_API' ? 'ACH Bank' : 'Credit Card' }}</strong>
+                            @if (pi.secCode) {
+                              <div class="sub-text">Corporate {{ pi.secCode }}</div>
+                            }
+                          </td>
+                          <td><strong>{{ pi.amountMinorUnits | money : pi.currency }}</strong></td>
+                          <td>
+                            <span class="status-badge" [attr.data-status]="pi.status">{{ pi.status }}</span>
+                            @if (pi.returnOrDeclineCode) {
+                              <div class="exc-note">{{ pi.returnOrDeclineCode }}</div>
+                            }
+                          </td>
+                          <td>
+                            <div class="sub-text"><code>{{ pi.externalTransactionId ?? 'pending' }}</code></div>
+                            <div class="sub-text">Attempts: {{ pi.attemptCount }}</div>
+                          </td>
+                          <td>
+                            @if (pi.status === 'AUTHORIZED' && isFinanceApprover()) {
+                              <button
+                                type="button"
+                                class="btn btn-primary btn-sm"
+                                (click)="captureInstruction(pi.id)"
+                                [disabled]="busyInstructionId() === pi.id"
+                              >
+                                Capture Charge
+                              </button>
+                            } @else if (pi.status === 'AUTHORIZED') {
+                              <small class="sub-text">Switch to FINANCE_APPROVER to capture</small>
+                            } @else {
+                              <small class="sub-text">{{ pi.lastDetail ?? '&mdash;' }}</small>
+                            }
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            </div>
+
+            <form (submit)="onRegisterInstrument($event)" novalidate class="instrument-form">
+              <div class="form-head">
+                <h3 class="sub-heading" style="margin: 0;">Add a Payment Method</h3>
+                <small class="sub-text">Pre-filled with sample values for quick testing</small>
+              </div>
+
+              <div class="subnav-tabs type-toggle" role="group" aria-label="Payment method type">
+                <button
+                  type="button"
+                  class="subnav-tab"
+                  [class.active]="instrumentTypeValue() === 'BANK_ACH'"
+                  (click)="selectInstrumentType('BANK_ACH')"
+                >
+                  Bank Account (ACH)
+                </button>
+                <button
+                  type="button"
+                  class="subnav-tab"
+                  [class.active]="instrumentTypeValue() === 'CARD'"
+                  (click)="selectInstrumentType('CARD')"
+                >
+                  Credit Card
+                </button>
+              </div>
+
+              <label class="field">
+                <span>{{ instrumentTypeValue() === 'BANK_ACH' ? 'Bank Name' : 'Card Brand' }}</span>
+                <input
+                  type="text"
+                  [formField]="instrumentForm.brandOrBank"
+                  [placeholder]="instrumentTypeValue() === 'BANK_ACH' ? 'e.g., Silicon Valley Commercial Bank' : 'e.g., Visa Corporate'"
+                />
+              </label>
+
+              <div class="row-2">
+                <label class="field">
+                  <span>Last 4 Digits</span>
+                  <input
+                    type="text"
+                    [formField]="instrumentForm.last4"
+                    [placeholder]="instrumentTypeValue() === 'BANK_ACH' ? '6789' : '4242'"
+                  />
+                </label>
+
+                @if (instrumentTypeValue() === 'BANK_ACH') {
+                  <label class="field">
+                    <span>Routing Number (9 digits)</span>
+                    <input type="text" [formField]="instrumentForm.routingNumber9Digits" placeholder="021000021" />
+                  </label>
+                } @else {
+                  <label class="field">
+                    <span>Expiry (MM / YYYY)</span>
+                    <div class="row-2">
+                      <input type="text" [formField]="instrumentForm.expMonth" placeholder="12" />
+                      <input type="text" [formField]="instrumentForm.expYear" placeholder="2029" />
                     </div>
-                    <div class="sub">Demo token: <code>{{ inst.externalToken }}</code></div>
-                    @if (inst.verificationStatus === 'MICRO_DEPOSITS_SENT' && canManageInstruments()) {
-                      <div class="micro-bar">
-                        <span class="sub">Confirm the two test deposits (32&cent; &amp; 45&cent;, attempts {{ inst.failedVerifyAttempts }}/3):</span>
-                        <button
-                          type="button"
-                          class="btn-approve"
-                          (click)="verifyMicroDeposits(inst.id, 32, 45)"
-                          [disabled]="busyInstrumentId() === inst.id"
-                        >
-                          Verify 32&cent; &amp; 45&cent;
-                        </button>
-                      </div>
-                    }
-                  </article>
+                  </label>
                 }
               </div>
-            }
-
-            <h3 class="sub-heading" style="margin-top: 1.15rem;">Payment Activity</h3>
-            @if (instructions().length === 0) {
-              <div class="empty-state compact">
-                <small>No payments initiated yet. Once you have a verified method, click <strong>Pay</strong> on any issued invoice below.</small>
-              </div>
-            } @else {
-              <div class="table-wrap">
-                <table class="data-table">
-                  <thead>
-                    <tr>
-                      <th>Method</th>
-                      <th>Amount</th>
-                      <th>Status</th>
-                      <th>Reference</th>
-                      <th>Next Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (pi of instructions(); track pi.id) {
-                      <tr>
-                        <td>
-                          <code>{{ pi.rail === 'ACH_API' ? 'ACH Bank' : 'Credit Card' }}</code>
-                          @if (pi.secCode) {
-                            <div class="sub">Corporate {{ pi.secCode }}</div>
-                          }
-                        </td>
-                        <td><strong>{{ pi.amountMinorUnits | money : pi.currency }}</strong></td>
-                        <td>
-                          <span class="status-badge" [attr.data-status]="pi.status">{{ pi.status }}</span>
-                          @if (pi.returnOrDeclineCode) {
-                            <div class="exc-note">{{ pi.returnOrDeclineCode }}</div>
-                          }
-                        </td>
-                        <td>
-                          <div class="sub"><code>{{ pi.externalTransactionId ?? 'pending' }}</code></div>
-                          <div class="sub">Attempts: {{ pi.attemptCount }}</div>
-                        </td>
-                        <td>
-                          @if (pi.status === 'AUTHORIZED' && isFinanceApprover()) {
-                            <button
-                              type="button"
-                              class="btn-pay"
-                              (click)="captureInstruction(pi.id)"
-                              [disabled]="busyInstructionId() === pi.id"
-                            >
-                              Capture Charge
-                            </button>
-                          } @else if (pi.status === 'AUTHORIZED') {
-                            <small class="muted">Switch to FINANCE_APPROVER to capture</small>
-                          } @else {
-                            <small class="muted">{{ pi.lastDetail ?? '—' }}</small>
-                          }
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            }
-          </div>
-
-          <form (submit)="onRegisterInstrument($event)" novalidate class="instrument-form">
-            <div class="form-head">
-              <h3 class="sub-heading" style="margin: 0;">Add a Payment Method</h3>
-              <small class="sub">Pre-filled with sample values for quick testing</small>
-            </div>
-
-            <div class="type-toggle" role="group" aria-label="Payment method type">
-              <button
-                type="button"
-                class="toggle-btn"
-                [class.active]="instrumentTypeValue() === 'BANK_ACH'"
-                (click)="selectInstrumentType('BANK_ACH')"
-              >
-                Bank Account (ACH)
-              </button>
-              <button
-                type="button"
-                class="toggle-btn"
-                [class.active]="instrumentTypeValue() === 'CARD'"
-                (click)="selectInstrumentType('CARD')"
-              >
-                Credit Card
-              </button>
-            </div>
-
-            <label class="field">
-              <span>{{ instrumentTypeValue() === 'BANK_ACH' ? 'Bank Name' : 'Card Brand' }}</span>
-              <input
-                type="text"
-                [formField]="instrumentForm.brandOrBank"
-                [placeholder]="instrumentTypeValue() === 'BANK_ACH' ? 'e.g., Silicon Valley Commercial Bank' : 'e.g., Visa Corporate'"
-              />
-            </label>
-
-            <div class="row-2">
-              <label class="field">
-                <span>Last 4 Digits</span>
-                <input
-                  type="text"
-                  [formField]="instrumentForm.last4"
-                  [placeholder]="instrumentTypeValue() === 'BANK_ACH' ? '6789' : '4242'"
-                />
-              </label>
 
               @if (instrumentTypeValue() === 'BANK_ACH') {
-                <label class="field">
-                  <span>Routing Number (9 digits)</span>
-                  <input type="text" [formField]="instrumentForm.routingNumber9Digits" placeholder="021000021" />
-                </label>
-              } @else {
-                <label class="field">
-                  <span>Expiry (MM / YYYY)</span>
-                  <div class="row-2">
-                    <input type="text" [formField]="instrumentForm.expMonth" placeholder="12" />
-                    <input type="text" [formField]="instrumentForm.expYear" placeholder="2029" />
-                  </div>
+                <label class="checkbox-field">
+                  <input type="checkbox" [formField]="instrumentForm.instantVerified" />
+                  <span>Skip test deposits (mark bank account as verified immediately)</span>
                 </label>
               }
-            </div>
 
-            @if (instrumentTypeValue() === 'BANK_ACH') {
-              <label class="checkbox-field">
-                <input type="checkbox" [formField]="instrumentForm.instantVerified" />
-                <span>Skip test deposits (mark bank account as verified immediately)</span>
-              </label>
-            }
+              <details class="advanced-box">
+                <summary>Advanced: Mock vault token</summary>
+                <label class="field" style="margin-top: 8px;">
+                  <span>Token ID <small class="sub-text">(never enter a real card or bank number)</small></span>
+                  <input
+                    type="text"
+                    [formField]="instrumentForm.externalToken"
+                    [placeholder]="instrumentTypeValue() === 'BANK_ACH' ? 'ba_tok_acme_treasury_01' : 'pm_cc_acme_corp_01'"
+                  />
+                </label>
+                <small class="sub-text">
+                  {{ instrumentTypeValue() === 'BANK_ACH'
+                    ? 'Corporate ACH tokens start with ba_tok_ (PCI-DSS SAQ-A safe mock).'
+                    : 'Card tokens start with pm_cc_ (PCI-DSS SAQ-A safe mock).' }}
+                </small>
+              </details>
 
-            <details class="advanced-box">
-              <summary>Advanced: Mock vault token</summary>
-              <label class="field" style="margin-top: 0.5rem;">
-                <span>Token ID <small class="muted">(never enter a real card or bank number)</small></span>
-                <input
-                  type="text"
-                  [formField]="instrumentForm.externalToken"
-                  [placeholder]="instrumentTypeValue() === 'BANK_ACH' ? 'ba_tok_acme_treasury_01' : 'pm_cc_acme_corp_01'"
-                />
-              </label>
-              <small class="sub">
-                {{ instrumentTypeValue() === 'BANK_ACH'
-                  ? 'Corporate ACH tokens start with ba_tok_ (PCI-DSS SAQ-A safe mock).'
-                  : 'Card tokens start with pm_cc_ (PCI-DSS SAQ-A safe mock).' }}
+              <button
+                type="submit"
+                class="btn btn-gold btn-block"
+                [disabled]="savingInstrument() || !canManageInstruments() || !hasTenant()"
+              >
+                @if (savingInstrument()) {
+                  Adding...
+                } @else if (instrumentTypeValue() === 'BANK_ACH') {
+                  Add Bank Account
+                } @else {
+                  Add Credit Card
+                }
+              </button>
+
+              <small class="sub-text center-hint">
+                Simulated environment &mdash; no real money is charged.
               </small>
-            </details>
-
-            <button
-              type="submit"
-              class="btn-approve btn-block"
-              [disabled]="savingInstrument() || !canManageInstruments() || !hasTenant()"
-            >
-              @if (savingInstrument()) {
-                Adding...
-              } @else if (instrumentTypeValue() === 'BANK_ACH') {
-                Add Bank Account
-              } @else {
-                Add Credit Card
-              }
-            </button>
-
-            <small class="sub center-hint">
-              Simulated environment &mdash; no real money is charged.
-            </small>
-          </form>
+            </form>
+          </div>
         </div>
       </section>
 
       <section class="card" aria-labelledby="invoices-heading">
         <div class="card-header">
-          <h2 id="invoices-heading">Separated Client Invoices (BR-08)</h2>
-          <div class="tab-bar">
+          <div>
+            <h2 id="invoices-heading" class="card-title">Separated Client Invoices (BR-08)</h2>
+            <p class="card-subtitle">Honest accounting: flat software subscriptions separated from pass-through government &amp; agent fees.</p>
+          </div>
+          <div class="subnav-tabs" role="tablist" aria-label="Invoice type filter">
             <button
               type="button"
-              class="tab"
+              class="subnav-tab"
               [class.active]="invoiceFilter() === 'ALL'"
               (click)="setInvoiceFilter('ALL')"
             >
@@ -458,7 +499,7 @@ interface RegisterInstrumentFormModel {
             </button>
             <button
               type="button"
-              class="tab"
+              class="subnav-tab"
               [class.active]="invoiceFilter() === 'SOFTWARE'"
               (click)="setInvoiceFilter('SOFTWARE')"
             >
@@ -466,7 +507,7 @@ interface RegisterInstrumentFormModel {
             </button>
             <button
               type="button"
-              class="tab"
+              class="subnav-tab"
               [class.active]="invoiceFilter() === 'RENEWAL'"
               (click)="setInvoiceFilter('RENEWAL')"
             >
@@ -475,483 +516,81 @@ interface RegisterInstrumentFormModel {
           </div>
         </div>
 
-        @if (!canViewInvoices()) {
-          <div class="notice warn">
-            Switch to <strong>FINANCE_APPROVER</strong> or <strong>COMPANY_ADMIN</strong> to view separated Software &amp; Renewal invoices.
-          </div>
-        } @else if (invoices().length === 0) {
-          <div class="empty-state">
-            <p>No invoices found for filter <strong>{{ invoiceFilter() }}</strong>.</p>
-          </div>
-        } @else {
-          <div class="invoice-list">
-            @for (inv of invoices(); track inv.invoiceId) {
-              <article class="invoice-card">
-                <div class="invoice-head">
-                  <div>
-                    <span class="inv-type" [class.renewal]="inv.invoiceType === 'RENEWAL'">
-                      {{ inv.invoiceType }}
-                    </span>
-                    <strong class="inv-num">{{ inv.invoiceNumber }}</strong>
-                    <span class="status-badge" [attr.data-status]="inv.status" style="margin-left: 0.45rem;">
-                      {{ inv.status }}
-                    </span>
-                  </div>
-                  <div class="actions-cell">
-                    @if (inv.status === 'ISSUED' && canManageInstruments() && verifiedCardInstrument()) {
-                      <button
-                        type="button"
-                        class="btn-pay"
-                        (click)="fundInvoice(inv, 'CREDIT_CARD_API')"
-                        [disabled]="busyInstructionId() === inv.invoiceId"
-                      >
-                        Pay with Card
-                      </button>
-                    }
-                    @if (inv.status === 'ISSUED' && canManageInstruments() && verifiedAchInstrument()) {
-                      <button
-                        type="button"
-                        class="btn-approve"
-                        (click)="fundInvoice(inv, 'ACH_API')"
-                        [disabled]="busyInstructionId() === inv.invoiceId"
-                      >
-                        Pay with ACH
-                      </button>
-                    }
-                    <strong class="inv-total">
-                      {{ inv.totalAmountMinorUnits | money : inv.currency }}
-                    </strong>
-                  </div>
-                </div>
-                <ul class="line-items">
-                  @for (li of inv.lineItems; track li.lineItemId) {
-                    <li>
-                      <span>
-                        <code class="cat">{{ li.category }}</code> {{ li.description }}
+        <div class="card-body">
+          @if (!canViewInvoices()) {
+            <div class="alert alert-warn">
+              <span>Switch to <strong>FINANCE_APPROVER</strong> or <strong>COMPANY_ADMIN</strong> to view separated Software &amp; Renewal invoices.</span>
+            </div>
+          } @else if (invoices().length === 0) {
+            <div class="empty-state">
+              <p>No invoices found for filter <strong>{{ invoiceFilter() }}</strong>.</p>
+            </div>
+          } @else {
+            <div class="invoice-list">
+              @for (inv of invoices(); track inv.invoiceId) {
+                <article class="invoice-card">
+                  <div class="invoice-head">
+                    <div class="btn-row">
+                      <span class="badge" [class.badge-teal]="inv.invoiceType === 'SOFTWARE'" [class.badge-navy]="inv.invoiceType === 'RENEWAL'">
+                        {{ inv.invoiceType }}
                       </span>
-                      <strong>{{ li.lineTotalMinorUnits | money : li.currency }}</strong>
-                    </li>
-                  }
-                </ul>
-              </article>
-            }
-          </div>
-        }
+                      <strong class="mono">{{ inv.invoiceNumber }}</strong>
+                      <span class="status-badge" [attr.data-status]="inv.status">
+                        {{ inv.status }}
+                      </span>
+                    </div>
+                    <div class="btn-row">
+                      @if (inv.status === 'ISSUED' && canManageInstruments() && verifiedCardInstrument()) {
+                        <button
+                          type="button"
+                          class="btn btn-primary btn-sm"
+                          (click)="fundInvoice(inv, 'CREDIT_CARD_API')"
+                          [disabled]="busyInstructionId() === inv.invoiceId"
+                        >
+                          Pay with Card
+                        </button>
+                      }
+                      @if (inv.status === 'ISSUED' && canManageInstruments() && verifiedAchInstrument()) {
+                        <button
+                          type="button"
+                          class="btn btn-gold btn-sm"
+                          (click)="fundInvoice(inv, 'ACH_API')"
+                          [disabled]="busyInstructionId() === inv.invoiceId"
+                        >
+                          Pay with ACH
+                        </button>
+                      }
+                      <strong class="inv-total">
+                        {{ inv.totalAmountMinorUnits | money : inv.currency }}
+                      </strong>
+                    </div>
+                  </div>
+                  <ul class="line-items">
+                    @for (li of inv.lineItems; track li.lineItemId) {
+                      <li>
+                        <span>
+                          <code class="cat-tag">{{ li.category }}</code> {{ li.description }}
+                        </span>
+                        <strong>{{ li.lineTotalMinorUnits | money : li.currency }}</strong>
+                      </li>
+                    }
+                  </ul>
+                </article>
+              }
+            </div>
+          }
+        </div>
       </section>
     </div>
   `,
   styles: `
-    .page {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 1.5rem 1.25rem 3rem;
-      display: flex;
-      flex-direction: column;
-      gap: 1.25rem;
-    }
-
-    .page-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      flex-wrap: wrap;
-      gap: 1rem;
-    }
-
-    .eyebrow {
-      margin: 0 0 0.25rem;
-      font-size: 0.75rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: #0284c7;
-    }
-
-    h1 {
-      margin: 0;
-      font-size: 1.6rem;
-      color: #0f172a;
-    }
-
-    .subtitle {
-      margin: 0.35rem 0 0;
-      color: #475569;
-      font-size: 0.9rem;
-      max-width: 760px;
-    }
-
-    .card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 1.25rem;
-    }
-
-    .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      margin-bottom: 1rem;
-    }
-
-    .card-header h2 {
-      margin: 0;
-      font-size: 1.05rem;
-      color: #0f172a;
-    }
-
-    .role-pills,
-    .tab-bar {
-      display: flex;
-      gap: 0.45rem;
-      flex-wrap: wrap;
-    }
-
-    .pill {
-      font-size: 0.7rem;
-      font-weight: 700;
-      padding: 0.2rem 0.55rem;
-      border-radius: 999px;
-      background: #f1f5f9;
-      color: #475569;
-    }
-
-    .pill.ok {
-      background: #dcfce7;
-      color: #166534;
-    }
-
-    .notice {
-      padding: 0.7rem 0.9rem;
-      border-radius: 6px;
-      font-size: 0.85rem;
-    }
-
-    .notice.warn {
-      background: #fef3c7;
-      color: #92400e;
-      border: 1px solid #fcd34d;
-    }
-
-    .notice.error-banner {
-      background: #fee2e2;
-      color: #991b1b;
-      border: 1px solid #fca5a5;
-    }
-
-    .notice.ok-banner {
-      background: #dcfce7;
-      color: #166534;
-      border: 1px solid #86efac;
-    }
-
-    .table-wrap {
-      overflow-x: auto;
-    }
-
-    .data-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.82rem;
-    }
-
-    .data-table th,
-    .data-table td {
-      text-align: left;
-      padding: 0.55rem 0.6rem;
-      border-bottom: 1px solid #e2e8f0;
-      vertical-align: top;
-    }
-
-    .data-table th {
-      background: #f8fafc;
-      color: #334155;
-      font-size: 0.72rem;
-      text-transform: uppercase;
-    }
-
-    .sub {
-      font-size: 0.72rem;
-      color: #64748b;
-    }
-
-    .status-badge {
-      display: inline-block;
-      padding: 0.16rem 0.5rem;
-      border-radius: 999px;
-      font-size: 0.68rem;
-      font-weight: 700;
-      background: #e2e8f0;
-      color: #334155;
-    }
-
-    .status-badge[data-status='CONFIRMED_PAID'] {
-      background: #dcfce7;
-      color: #166534;
-    }
-
-    .status-badge[data-status='EXCEPTION'] {
-      background: #fee2e2;
-      color: #991b1b;
-    }
-
-    .status-badge[data-status='AWAITING_CONFIRMATION'] {
-      background: #fef3c7;
-      color: #92400e;
-    }
-
-    .status-badge[data-status='APPROVED'],
-    .status-badge[data-status='INSTRUCTED_PAY'] {
-      background: #dbeafe;
-      color: #1d4ed8;
-    }
-
-    .exc-note {
-      margin-top: 0.25rem;
-      font-size: 0.72rem;
-      color: #991b1b;
-      max-width: 240px;
-    }
-
-    .actions-cell {
-      display: flex;
-      gap: 0.4rem;
-      flex-wrap: wrap;
-    }
-
-    button {
-      cursor: pointer;
-      font-family: inherit;
-      font-weight: 600;
-      border-radius: 6px;
-      border: none;
-      font-size: 0.76rem;
-      padding: 0.35rem 0.7rem;
-    }
-
-    button:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-
-    .btn-secondary {
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      color: #0f172a;
-      padding: 0.48rem 0.9rem;
-    }
-
-    .btn-pay {
-      background: #0284c7;
-      color: #ffffff;
-    }
-
-    .btn-lapse {
-      background: #f1f5f9;
-      color: #334155;
-      border: 1px solid #cbd5e1;
-    }
-
-    .btn-approve {
-      background: #0f766e;
-      color: #ffffff;
-    }
-
-    .btn-doc {
-      background: #eff6ff;
-      color: #1d4ed8;
-      border: 1px solid #bfdbfe;
-    }
-
-    .tab {
-      background: #f1f5f9;
-      color: #475569;
-    }
-
-    .tab.active {
-      background: #0284c7;
-      color: #ffffff;
-    }
-
-    .empty-state {
-      text-align: center;
-      padding: 1.75rem 1rem;
-      color: #64748b;
-      border: 1px dashed #cbd5e1;
-      border-radius: 8px;
-    }
-
-    .invoice-list {
-      display: flex;
-      flex-direction: column;
-      gap: 0.8rem;
-    }
-
-    .invoice-card {
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 0.9rem;
-      background: #f8fafc;
-    }
-
-    .invoice-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 0.5rem;
-    }
-
-    .inv-type {
-      font-size: 0.68rem;
-      font-weight: 700;
-      padding: 0.16rem 0.45rem;
-      border-radius: 4px;
-      background: #e0f2fe;
-      color: #0369a1;
-      margin-right: 0.45rem;
-    }
-
-    .inv-type.renewal {
-      background: #ede9fe;
-      color: #5b21b6;
-    }
-
-    .line-items {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 0.35rem;
-      font-size: 0.8rem;
-    }
-
-    .line-items li {
-      display: flex;
-      justify-content: space-between;
-      gap: 0.5rem;
-      padding-top: 0.3rem;
-      border-top: 1px solid #e2e8f0;
-    }
-
-    .cat {
-      font-size: 0.7rem;
-      background: #e2e8f0;
-      padding: 0.1rem 0.35rem;
-      border-radius: 4px;
-      margin-right: 0.35rem;
-    }
-
-    .muted {
-      color: #64748b;
-      font-size: 0.74rem;
-    }
-
-    .rail-grid {
-      display: grid;
-      grid-template-columns: 1.5fr 1fr;
-      gap: 1.15rem;
-      align-items: start;
-    }
-
-    @media (max-width: 960px) {
-      .rail-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .sub-heading {
-      margin: 0 0 0.65rem;
-      font-size: 0.88rem;
-      color: #1e293b;
-    }
-
-    .instrument-list {
-      display: flex;
-      flex-direction: column;
-      gap: 0.65rem;
-    }
-
-    .instrument-card {
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 0.75rem;
-      background: #f8fafc;
-      display: flex;
-      flex-direction: column;
-      gap: 0.35rem;
-    }
-
-    .instrument-top,
-    .micro-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.5rem;
-      flex-wrap: wrap;
-    }
-
-    .instrument-form {
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 0.9rem;
-      background: #f8fafc;
-      display: flex;
-      flex-direction: column;
-      gap: 0.65rem;
-    }
-
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-      font-size: 0.78rem;
-    }
-
-    .field span {
-      font-weight: 600;
-      color: #334155;
-    }
-
-    .field input,
-    .field select {
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      padding: 0.42rem 0.55rem;
-      font-size: 0.82rem;
-      font-family: inherit;
-    }
-
-    .row-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.5rem;
-    }
-
-    .checkbox-field {
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
-      font-size: 0.78rem;
-      color: #334155;
-    }
-
-    .section-subtitle {
-      margin: 0.25rem 0 0;
-      font-size: 0.82rem;
-      color: #64748b;
-      max-width: 680px;
-    }
-
     .steps-bar {
       list-style: none;
-      margin: 0 0 1rem;
+      margin: 0 0 18px;
       padding: 0;
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 0.65rem;
+      gap: 12px;
     }
 
     @media (max-width: 760px) {
@@ -963,131 +602,193 @@ interface RegisterInstrumentFormModel {
     .step {
       display: flex;
       align-items: flex-start;
-      gap: 0.6rem;
-      padding: 0.65rem 0.75rem;
-      border-radius: 8px;
-      border: 1px solid #e2e8f0;
-      background: #f8fafc;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--bg-border);
+      background: var(--bg-surface-warm);
     }
 
     .step.done {
       border-color: #86efac;
-      background: #f0fdf4;
+      background: var(--success-soft);
     }
 
     .step-num {
       flex-shrink: 0;
-      width: 22px;
-      height: 22px;
-      border-radius: 999px;
-      background: #e2e8f0;
-      color: #334155;
-      font-size: 0.74rem;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--bg-navy);
+      color: var(--bg-gold);
+      font-size: 12px;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
     }
 
     .step.done .step-num {
-      background: #16a34a;
+      background: var(--success);
       color: #ffffff;
     }
 
     .step strong {
       display: block;
-      font-size: 0.8rem;
-      color: #0f172a;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--bg-navy);
     }
 
     .step small {
       display: block;
-      font-size: 0.73rem;
-      color: #64748b;
+      font-size: 12px;
+      color: var(--bg-text-muted);
     }
 
-    .empty-state.compact {
-      padding: 1rem;
+    .rail-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .rail-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .sub-heading {
+      margin: 0 0 10px;
+      font-size: 12.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--bg-teal);
+    }
+
+    .instrument-list,
+    .invoice-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .instrument-card,
+    .invoice-card {
+      border: 1px solid var(--bg-border);
+      border-left: 4px solid var(--bg-gold);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      background: var(--bg-surface-warm);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .instrument-top,
+    .micro-bar,
+    .invoice-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .instrument-form {
+      border: 1px solid var(--bg-border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      background: var(--bg-surface-warm);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
 
     .form-head {
       display: flex;
       flex-direction: column;
-      gap: 0.15rem;
+      gap: 2px;
     }
 
     .type-toggle {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 0.35rem;
-      background: #e2e8f0;
-      padding: 0.25rem;
-      border-radius: 8px;
+      width: 100%;
     }
 
-    .toggle-btn {
-      background: transparent;
-      color: #334155;
-      padding: 0.42rem 0.6rem;
-      border-radius: 6px;
-      font-size: 0.78rem;
-      font-weight: 600;
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
     }
 
-    .toggle-btn.active {
-      background: #ffffff;
-      color: #0f172a;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
+    .checkbox-field {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--bg-navy);
+      cursor: pointer;
     }
 
     .advanced-box {
-      border: 1px solid #e2e8f0;
-      border-radius: 6px;
-      padding: 0.45rem 0.6rem;
+      border: 1px solid var(--bg-border);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
       background: #ffffff;
-      font-size: 0.76rem;
+      font-size: 12.5px;
     }
 
     .advanced-box summary {
       cursor: pointer;
-      color: #475569;
-      font-weight: 600;
-    }
-
-    .btn-block {
-      width: 100%;
-      padding: 0.55rem 0.8rem;
-      font-size: 0.82rem;
+      color: var(--bg-navy);
+      font-weight: 800;
     }
 
     .center-hint {
       text-align: center;
     }
 
-    .status-badge[data-status='VERIFIED'],
-    .status-badge[data-status='CAPTURED'],
-    .status-badge[data-status='SETTLED_PROVISIONAL'],
-    .status-badge[data-status='PAID'] {
-      background: #dcfce7;
-      color: #166534;
+    .empty-state.compact {
+      padding: 16px;
     }
 
-    .status-badge[data-status='MICRO_DEPOSITS_SENT'],
-    .status-badge[data-status='ACCEPTED_BY_ODFI'],
-    .status-badge[data-status='AUTHORIZED'],
-    .status-badge[data-status='AWAITING_GATEWAY_CONFIRMATION'] {
-      background: #fef3c7;
-      color: #92400e;
+    .inv-total {
+      font-size: 17px;
+      font-weight: 900;
+      color: var(--bg-navy);
     }
 
-    .status-badge[data-status='VERIFICATION_LOCKED'],
-    .status-badge[data-status='DEBIT_FILTER_BLOCKED'],
-    .status-badge[data-status='INVALIDATED'],
-    .status-badge[data-status='RETURNED'],
-    .status-badge[data-status='DISPUTED'],
-    .status-badge[data-status='DECLINED'] {
-      background: #fee2e2;
-      color: #991b1b;
+    .line-items {
+      list-style: none;
+      margin: 6px 0 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+    }
+
+    .line-items li {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 6px;
+      border-top: 1px solid var(--bg-border);
+    }
+
+    .cat-tag {
+      font-size: 11px;
+      font-weight: 700;
+      background: #ffffff;
+      border: 1px solid var(--bg-border);
+      padding: 2px 6px;
+      border-radius: 5px;
+      margin-right: 6px;
+      color: var(--bg-navy);
     }
   `,
 })
@@ -1154,6 +855,12 @@ export class RenewalsPageComponent {
   );
   readonly hasVerifiedInstrument = computed(
     () => this.verifiedCardInstrument() !== null || this.verifiedAchInstrument() !== null,
+  );
+  readonly awaitingApprovalCount = computed(
+    () => this.renewals().filter((r) => r.status === 'INSTRUCTED_PAY').length,
+  );
+  readonly confirmedPaidCount = computed(
+    () => this.renewals().filter((r) => r.status === 'CONFIRMED_PAID').length,
   );
 
   selectInstrumentType(type: PaymentInstrumentType): void {
