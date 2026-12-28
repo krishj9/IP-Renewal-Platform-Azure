@@ -5,7 +5,7 @@
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16_(4_Schemas)-336791?style=flat-square&logo=postgresql)
 ![MassTransit](https://img.shields.io/badge/Messaging-MassTransit_(RabbitMQ_%7C_Azure_Service_Bus)-00A4EF?style=flat-square)
 ![Azure AKS](https://img.shields.io/badge/Cloud-Azure_AKS_%2B_Terraform_%2B_Helm_%2B_KEDA-0078D4?style=flat-square&logo=microsoftazure)
-![Tests](https://img.shields.io/badge/Tests-137_Passing_(Unit_%2B_NetArchTest_%2B_Testcontainers)-10B981?style=flat-square)
+![Tests](https://img.shields.io/badge/Tests-138_Passing_(Unit_%2B_NetArchTest_%2B_Testcontainers_%2B_Vitest)-10B981?style=flat-square)
 [![Complete Project Handbook](https://img.shields.io/badge/Project_Handbook-GitHub_Pages_%E2%86%92-38BDF8?style=flat-square)](https://krishj9.github.io/IP-Renewal-Platform-Azure/interactive/)
 
 > A **reference architecture and learning prototype** demonstrating a multi-tenant **Modular Monolith** modeled on the IP & trademark renewal domain—where missed deadlines lose rights and double-retrying a timeout causes duplicate charges. Built end-to-end with **.NET 11**, **Clean Architecture**, **Domain-Driven Design (DDD)**, **Angular 22 Signal Forms**, **Transactional Outbox**, and **Local Docker Compose ↔ Azure/AKS** parity.
@@ -21,7 +21,7 @@
 - **Realistic Domain Modeling & Financial Safety Patterns** — Models two separated billing streams (a simulated `$500/month` subscription vs. transactional service fees + pass-through government/agent fees), dual-role payment approvals, 3-way receipt reconciliation, and a database-enforced immutable audit log.
 - **Modern .NET 11 & Angular 22 Implementation** — Pure zero-dependency Domain layer, integer minor-unit `Money` Value Objects (zero `float`/`double` allowed anywhere), MediatR CQRS-lite, EF Core 11 fail-closed tenant query filters, and Angular 22 Standalone Components with `@angular/forms/signals`.
 - **Simulated Failure Modes Across 3 Mock PTO Channels** — Toggle deterministic failure modes live in the UI (`TIMEOUT`, `HTTP_500`, `INSUFFICIENT_FUNDS`, `PARTIAL_FAIL`, `FEE_VARIANCE`) across **Instant REST**, **Bulk CSV over SFTP**, and **Foreign Local Agent** adapters—then triage exceptions in an SLA-ranked Operations Queue.
-- **Local Docker Compose to Azure/AKS Parity** — Runs entirely locally via Docker Compose (`PostgreSQL 16`, `RabbitMQ`, `Azurite`, `atmoz/sftp`) with companion Terraform, Helm, Workload Identity (zero static secrets), Private Link, and KEDA queue-depth autoscaling manifests for Azure/AKS.
+- **Local Docker Compose to Azure/AKS Parity** — Runs entirely locally via Docker Compose (`PostgreSQL 16`, `RabbitMQ`, `Azurite`, `atmoz/sftp`, `mock-bank-gateway`) with companion Terraform, Helm, Workload Identity (zero static secrets), Private Link, and KEDA queue-depth autoscaling manifests for Azure/AKS.
 - **One-Stop Project Architecture Handbook** — [GitHub Pages handbook](https://krishj9.github.io/IP-Renewal-Platform-Azure/interactive/) (or open `docs/interactive/index.html` locally offline / Print to PDF) covering the entire project in one shareable file: design philosophy, overall architecture, all 4 bounded contexts, 19 aggregates, domain & integration events, 29 tables, 41 endpoints, and Local ↔ Minikube ↔ Azure/AKS parity.
 - **Structured Agentic Delivery Workflow (`.agents/`)** — Includes a 5-stage engineering loop (`01-planner` → `02-builder` → `03-reviewer` → `04-qa` → `05-deployer`) and 44 `NetArchTest` fitness tests that prevent architectural drift, PCI raw-PAN exposure, and crypto package leaks automatically.
 
@@ -75,7 +75,7 @@ flowchart LR
 - [Node.js](https://nodejs.org/) (`v22+` / `npm 11+`)
 - [Docker](https://www.docker.com/) & Docker Compose
 
-### 1. Boot Local Infrastructure (PostgreSQL, RabbitMQ, Azurite, SFTP)
+### 1. Boot Local Infrastructure (PostgreSQL, RabbitMQ, Azurite, SFTP, Mock Bank Gateway)
 ```bash
 docker compose -f infra/docker-compose.yml up -d
 ```
@@ -180,7 +180,7 @@ Four strictly isolated Bounded Contexts share zero cross-module code references 
 ├── services/
 │   └── mock-bank-gateway/              # Standalone .NET 11 Mock Payment Gateway & Bank Simulator (:8090)
 ├── infra/                              # Docker Compose, Minikube/Desktop K8s, Terraform, Helm (incl. sandbox)
-│   ├── docker-compose.yml              # PostgreSQL 16 + RabbitMQ + Azurite + atmoz/sftp
+│   ├── docker-compose.yml              # PostgreSQL 16 + RabbitMQ + Azurite + atmoz/sftp + Mock Bank Gateway
 │   ├── terraform/                      # Private-Link Azure AKS, PG Flexible, ASB Premium, Blob, KV
 │   ├── helm/ip-platform/               # Non-root pods, Key Vault CSI, Workload Identity, KEDA
 │   └── scripts/deploy-azure.sh         # One-command Terraform + ACR buildx + Helm rollout
@@ -188,7 +188,8 @@ Four strictly isolated Bounded Contexts share zero cross-module code references 
 │   ├── architecture/                   # As-Built Core LLD (.md + .html SVGs) & Payment Rails Spec
 │   ├── interactive/index.html          # One-Stop Complete Project Architecture Handbook (offline & print-ready)
 │   ├── guides/                         # Quickstart, curl Cookbook, Azure/AKS & Minikube Runbooks
-│   └── plans/                          # Vertical-slice engineering plans (Slices 0–8)
+│   ├── samples/                        # Ready-to-use mock PDFs, CSV, NACHA, BAI2 & Positive Pay files
+│   └── plans/                          # Vertical-slice plans (Slices 0–9) & ML extension plans (ml-00–03)
 └── .agents/                            # Rules & 5-gate agentic skills (Planner -> Deployer)
 ```
 
@@ -211,12 +212,12 @@ GitHub's code viewer displays raw HTML source for `.html` files in a repo, so vi
   2. **[02 — API & Domain Cookbook (`BR-01`–`BR-09`)](docs/guides/02-api-and-domain-cookbook.md)** — Copy-paste `curl` recipes, sample JSON responses, fee table, and Mock PTO chaos modes.
   3. **[03 — Azure / AKS Deployment Runbook](docs/guides/03-azure-aks-deployment-runbook.md)** — Private Link VNet topology, Terraform, Helm, Workload Identity, Key Vault CSI, KEDA scaling, and GitHub Actions OIDC ([`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml)).
   4. **[04 — Local Kubernetes (Minikube) Guide](docs/guides/04-local-kubernetes-minikube.md)** — Deploy the full stack into Minikube using [`infra/k8s/local-minikube.yaml`](infra/k8s/local-minikube.yaml).
-- **Specs & Delivery Plans**
-  - [As-Built Core System LLD (`Slices 0–3 & 5–8`)](docs/architecture/LLD-core-system.md) · [Payment Rails & Bank Reconciliation Spec (`Slices 5–8`)](docs/architecture/SPEC-payment-rails-and-reconciliation.md) · [Domain Primer & Plain-English BRD](docs/ip_platform_domain_primer_and_brd.md) · [MVP Solution Architecture Document (SAD)](docs/ip_platform_mvp_sad.md) · [Vertical-Slice Plans (`docs/plans/slice-00`–`slice-08`)](docs/plans/)
+- **Specs, Samples & Delivery Plans**
+  - [As-Built Core System LLD (`Slices 0–3 & 5–8`)](docs/architecture/LLD-core-system.md) · [Payment Rails & Bank Reconciliation Spec (design doc for now-implemented `Slices 5–8`)](docs/architecture/SPEC-payment-rails-and-reconciliation.md) · [Sample Mock Files (`docs/samples/`)](docs/samples/README.md) · [Domain Primer & Plain-English BRD](docs/ip_platform_domain_primer_and_brd.md) · [MVP Solution Architecture Document (SAD)](docs/ip_platform_mvp_sad.md) · [Vertical-Slice & ML Plans (`docs/plans/`)](docs/plans/)
 
 ---
 
-## Run the 137-Test Verification Suite
+## Run the 138-Test Verification Suite
 
 Requires Docker running for the real 4-container Testcontainers integration suite (`PostgreSQL 16` + `RabbitMQ 3` + `Azurite` + `atmoz/sftp`):
 
@@ -225,10 +226,29 @@ Requires Docker running for the real 4-container Testcontainers integration suit
 cd backend
 dotnet test IpPlatform.slnx
 
-# Frontend: 9 Angular 22 Vitest component tests + production bundle verification
+# Frontend: 10 Angular 22 Vitest component tests + production bundle verification
 cd ../frontend
 npm test -- --watch=false && npm run build
 ```
+
+---
+
+## Upcoming Use Cases *(Not Yet Implemented)*
+
+> [!NOTE]
+> The items below are **upcoming** capabilities and are **not** built in the current reference prototype. Today, the codebase uses flat USD mock fee constants, simulated PTO/bank adapters, and manual HTTP triggers for batch exports.
+
+| Status | Area | Upcoming Capability | Today's Prototype Behavior |
+| :---: | :--- | :--- | :--- |
+| **`UPCOMING`** | **Annuity Fee Schedules** | Year-indexed, jurisdiction-specific progressive official fee tables (e.g., escalating EPO annual fees, national schedules). | Hardcoded flat USD quotes in `FeeScheduleCalculator.cs` (`US`: `$2,000` / `$3,760` / `$7,700`; `API_REST`: `$1,200`; `LOCAL_AGENT`: `$950` + `$150`). |
+| **`UPCOMING`** | **Multi-Currency & FX** | Multi-currency quoting, invoicing, and live FX rate conversion with settlement spread tracking. | All amounts are `USD` only; FX impact is simulated solely as a `+$120.00` `FEE_VARIANCE` exception in `MockAgentPtoAdapter`. |
+| **`UPCOMING`** | **Entity Tiers & Surcharges** | Patent entity-size pricing (e.g., USPTO Large / Small / Micro), excess claim/page fees, and calculated grace-period late surcharges. | Grace-period *end dates* are computed, but late *fees*, entity tiers, and claim/page surcharges are not calculated. |
+| **`UPCOMING`** | **Jurisdiction & Holiday Rules** | Public holiday calendars per patent office and post-grant national validations (e.g., EP validation countries). | Covers `US` (`3.5` / `7.5` / `11.5 yr`), `EP` (annual `YR-03`–`YR-20`), and generic annual fallback with weekend rollover only. |
+| **`UPCOMING`** | **Scheduled Batch Exports** | Automated cron/timer scheduling (Kubernetes `CronJob` or `BackgroundService` in `Host.Api`) for CSV, NACHA, Virtual Card, and Positive Pay exports. | No automatic scheduler exists; all batch exports are triggered manually via HTTP endpoints or the Ops UI. |
+| **`UPCOMING`** | **Pay-Window Filtering** | Due-date cutoffs (e.g., dispatch `APPROVED` orders due within *N* days) to avoid paying renewals months early. | `POST /api/v1/renewals/bulk/dispatch` includes every `APPROVED` `BULK_CSV` order for the tenant regardless of `DueDate`. |
+| **`UPCOMING`** | **Omnibus Batching** | Optional multi-tenant consolidation into a single USPTO deposit-account or bank submission with per-tenant ledger allocation. | Each batch dispatch call is strictly scoped to a single `X-Tenant-Id`. |
+| **`UPCOMING`** | **Live PTO & Bank Connectors** | Real integrations with patent offices, foreign agents, and treasury banks. | Simulated via mock PTO adapters and the standalone `mock-bank-gateway` service. |
+| **`UPCOMING`** | **Phase 2 BRD & ML Extensions** | `BR-10` Ideation & Prior-Art, `BR-11` Outside Counsel & LEDES, `BR-12` Analytics & Valuation, plus optional ML plans ([`docs/plans/ml-00`–`ml-03`](docs/plans/)). | Documented in the BRD and planning docs only; no production code. |
 
 ---
 
@@ -245,7 +265,7 @@ npm test -- --watch=false && npm run build
 | `GET /api/v1/renewals` | Tenant roles | `BR-03` | List renewal orders, itemized fee breakdowns, attempts, and receipt IDs |
 | `POST /api/v1/renewals/{id}/instruct` | `IP_MANAGER` | `BR-03` | Record `PAY` or `LAPSE` decision on an `ESTIMATED` renewal |
 | `POST /api/v1/renewals/{id}/approve` | `FINANCE_APPROVER` | `BR-04` | Finance approval gate; enqueues dispatch onto `renewals-dispatch` |
-| `POST /api/v1/renewals/bulk/dispatch` | `PLATFORM_OPS`, `FINANCE_APPROVER`, `SYSTEM` | `BR-05` | Bundle `APPROVED` `BULK_CSV` orders into a CSV uploaded to SFTP `/upload` |
+| `POST /api/v1/renewals/bulk/dispatch` | `PLATFORM_OPS`, `FINANCE_APPROVER`, `SYSTEM` | `BR-05` | **Manually** bundle all `APPROVED` `BULK_CSV` orders for one tenant (no date cutoff or scheduler) into a CSV uploaded to SFTP `/upload` |
 | `GET` / `POST /api/v1/mocks/pto/{channel}/mode` | `PLATFORM_OPS`, `SYSTEM` | `BR-05` | Inspect or toggle `SUCCESS`, `TIMEOUT`, `HTTP_500`, `INSUFFICIENT_FUNDS`, `PARTIAL_FAIL`, `FEE_VARIANCE` |
 | `GET /api/v1/ops/exceptions` | Tenant roles | `BR-07` | List SLA-prioritized (`CRITICAL`..`LOW`) payment exceptions |
 | `POST /api/v1/ops/exceptions/{id}/resolve` | `PLATFORM_OPS` (`OPS_ADMIN`) | `BR-07` | Resolve via `CONTROLLED_RETRY`, `APPROVE_FEE_VARIANCE`, or `MANUAL_RECEIPT` |
