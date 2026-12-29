@@ -10,7 +10,7 @@
 
 > A **reference architecture and learning prototype** demonstrating a multi-tenant **Modular Monolith** modeled on the IP & trademark renewal domain—where missed deadlines lose rights and double-retrying a timeout causes duplicate charges. Built end-to-end with **.NET 11**, **Clean Architecture**, **Domain-Driven Design (DDD)**, **Angular 22 Signal Forms**, **Transactional Outbox**, and **Local Docker Compose ↔ Azure/AKS** parity.
 >
-> *Disclaimer: This repository is a non-commercial educational/reference implementation using simulated Patent & Trademark Offices (Mock PTOs) and mock payment tokens. It is **not** a commercial product, SaaS offering, or competitor to businesses operating in the IP management industry.*
+> *Disclaimer: This repository is a non-commercial educational/reference implementation using simulated Patent & Trademark Offices (Mock PTOs) and mock payment tokens. It is **not** a commercial product or a SaaS offering.*
 
 [![End-to-End Renewal Execution Pipeline — Click to Open Complete Project Handbook](docs/assets/architecture-flow.svg)](https://krishj9.github.io/IP-Renewal-Platform-Azure/interactive/)
 
