@@ -86,7 +86,7 @@ docker compose -f infra/docker-compose.yml up -d
 | **RabbitMQ 3** | `ip-platform-rabbitmq` | AMQP `localhost:5672` · UI [http://localhost:15672](http://localhost:15672) | `guest` / `guest` |
 | **Azurite Blob** | `ip-platform-azurite` | Blob `10000` (container: `ip-documents`) | `UseDevelopmentStorage=true` |
 | **Mock SFTP** | `ip-platform-sftp` | `localhost:2222` (`/upload`) | `pto_bulk` / `pto_local_pass` |
-| **Mock Bank Gateway** | `ip-platform-mock-bank` | `http://localhost:8090` (Scalar `/scalar/v1`) | `X-Mock-Behavior` / `/mock-gw/admin/*` |
+| **Mock Bank Gateway** | `ip-platform-mock-bank` | `http://localhost:8090` (Scalar `/scalar/v1`) | `X-Mock-Behavior` / `/mock-gw/admin/*` ([Architecture Guide](https://krishj9.github.io/IP-Renewal-Platform-Azure/architecture/mock-bank-gateway.html)) |
 
 ### 2. Start the `.NET 11` Modular Monolith API
 In `Development` mode, EF Core 11 migrations (`ops`, `tenancy`, `docketing`, `payments`) run automatically on startup and `OutboxRelayWorker` connects to RabbitMQ:
@@ -205,6 +205,7 @@ GitHub's code viewer displays raw HTML source for `.html` files in a repo, so vi
   - **Event-Driven Choreography & State Machines** (9 Domain Events, 8 Integration Events, 6 MassTransit Consumers, 7 PTO/Treasury failure scenarios)
   - **Full Codebase Catalogs & Cloud Parity** (29 PostgreSQL tables, 41 REST endpoints, Angular 22 UI, side-by-side Local Docker ↔ Minikube ↔ Azure/AKS matrix, Print/PDF ready)
 - **[Visual Core System LLD (HTML + 7 SVG Diagrams)](https://krishj9.github.io/IP-Renewal-Platform-Azure/architecture/LLD-core-system.html)** *(or open [`docs/architecture/LLD-core-system.html`](docs/architecture/LLD-core-system.html) locally offline)*
+- **[Mock Bank Gateway — Capabilities & Inter-Service Communication (HTML + 3 SVG Diagrams)](https://krishj9.github.io/IP-Renewal-Platform-Azure/architecture/mock-bank-gateway.html)** *(or open [`docs/architecture/mock-bank-gateway.html`](docs/architecture/mock-bank-gateway.html) locally offline)* — Standalone `.NET 11` acquirer & treasury bank simulator covering Card/ACH REST, HMAC-SHA256 webhooks, PGP SFTP exchange, Positive Pay, BAI2, and 6 chaos modes.
 - **[Developer Onboarding Slide Deck](https://krishj9.github.io/IP-Renewal-Platform-Azure/ip-platform-onboarding-presentation.html)** *(rendered HTML presentation)*
 - **Engineering Guides (`docs/guides/`)**
   0. **[00 — Local Setup Guide (Docker Compose & Minikube)](docs/guides/00-local-setup-guide.md)** — Complete side-by-side setup instructions, prerequisites, smoke tests, env vars, and troubleshooting for both Docker Compose and Minikube.
